@@ -268,7 +268,9 @@
     }
     .station-teal { background: linear-gradient(145deg, #0d9488 0%, #0f766e 100%); }
     .station-emerald { background: linear-gradient(145deg, #10b981 0%, #047857 100%); }
+    .station-blue { background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%); }
     .station-orange { background: linear-gradient(145deg, #f97316 0%, #c2410c 100%); }
+    .station-red { background: linear-gradient(145deg, #b91c1c 0%, #7f1d1d 100%); }
 
     .st-top {
       display: flex;
@@ -297,12 +299,28 @@
       font-size: 0.78rem;
     }
     .weather-pill {
-      background: rgba(245, 158, 11, 0.9);
-      color: #0f172a;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
       font-weight: 700;
       font-size: 0.7rem;
       padding: 2px 8px;
       border-radius: 999px;
+    }
+    .weather-pill.weather-terang {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .weather-pill.weather-mendung {
+      background: #facc15;
+      color: #0f172a;
+      border: 1px solid #eab308;
+    }
+    .weather-pill.weather-hujan {
+      background: #dc2626;
+      color: #ffffff;
+      border: 1px solid #fca5a5;
     }
     .st-divider {
       height: 1px;
@@ -424,15 +442,6 @@
       color: var(--text-main);
       margin-top: 2px;
     }
-    .cycle-badge {
-      display: inline-block;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .cycle-badge-ok { background: #dcfce7; color: #166534; }
-    .cycle-badge-active { background: #ffedd5; color: #c2410c; }
 
     /* Flow */
     .flow-bar {
@@ -641,7 +650,7 @@
     }
     .toast.show { display: block; }
 
-    /* Modal Admin Login */
+    /* Modal Admin Login & WA */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -653,6 +662,17 @@
       z-index: 1000;
     }
     .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px 22px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
     /* Overlay Full-Screen Alarm Siaga 2 - Siaga 1 */
     @keyframes alarmPulseBg {
@@ -839,9 +859,17 @@
       max-width: 1280px;
       margin: 24px auto 0;
       padding: 0 20px;
-      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
       font-size: 0.78rem;
       color: var(--text-muted);
+    }
+    .footer-source {
+      font-weight: 600;
+      color: var(--text-main);
     }
 
     /* Mode Mobile v1.0 (In-Place Toggle) */
@@ -892,6 +920,8 @@
     .m-nav-btn.active .m-nav-icon { background: #0f172a; color: #ffffff; }
 
     body.mobile-mode { padding-bottom: 84px; }
+    body.mobile-mode .top-header,
+    body.mobile-mode .ticker-bar { position: static; }
     body.mobile-mode .container,
     body.mobile-mode .header-inner,
     body.mobile-mode .ticker-inner,
@@ -899,22 +929,31 @@
     body.mobile-mode .container { padding: 0 12px; gap: 14px; }
     body.mobile-mode .top-header { padding: 12px 14px 10px; }
     body.mobile-mode .ticker-bar { padding: 6px 14px; }
+    body.mobile-mode .brand-title { font-size: 1rem; gap: 6px; }
+    body.mobile-mode .header-actions { gap: 6px; width: 100%; }
+    body.mobile-mode .header-actions .btn { font-size: 0.72rem; padding: 6px 9px; }
+    body.mobile-mode .card { padding: 14px 14px; }
     body.mobile-mode .stations-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    body.mobile-mode .station-card { padding: 12px; border-radius: 14px; }
+    body.mobile-mode .station-card { padding: 12px; border-radius: 14px; gap: 8px; }
+    body.mobile-mode .st-name { font-size: 0.75rem; }
+    body.mobile-mode .st-pill { font-size: 0.64rem; padding: 2px 7px; }
     body.mobile-mode .st-value { font-size: 1.55rem; }
+    body.mobile-mode .st-row { font-size: 0.7rem; }
     body.mobile-mode .emergency-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
     body.mobile-mode .flow-bar { flex-direction: column; align-items: stretch; }
     body.mobile-mode .flow-arrow { text-align: center; }
+    body.mobile-mode .chart-box { height: 250px; }
     body.mobile-mode .mobile-bottom-nav { display: block; }
     body.mobile-mode main .m-tab-item { display: none; }
     body.mobile-mode main .m-tab-item.m-active { display: block; }
     body.mobile-mode .stations-grid.m-tab-item.m-active { display: grid; }
     body.mobile-mode .cycle-kpis { grid-template-columns: repeat(2, 1fr); }
+    body.mobile-mode footer { justify-content: center; text-align: center; padding: 0 12px; }
   </style>
 </head>
-<body>
+<body class="mobile-mode">
 
-  <!-- Header -->
+  <!-- Header (ikut terscroll, tidak fixed/sticky) -->
   <header class="top-header">
     <div class="header-inner">
       <div class="header-row">
@@ -932,10 +971,13 @@
             <div class="brand-sub">
               Komunitas Peduli Sungai Cileungsi Cikeas • Sabtu, 19/12/2026 | Update terakhir: 20.00 WIB
             </div>
+            <div class="brand-sub" style="margin-top: 2px;">
+              Sumber Data : Channel WA INFO KP2C
+            </div>
           </div>
         </div>
         <div class="header-actions">
-          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">📱 Versi Mobile v1.0</button>
+          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">💻 Versi Web</button>
           <button class="btn btn-dark" type="button" id="btnAlarmToggle" onclick="toggleAlarmSiaga()">🔇 Aktifkan Alarm Siaga</button>
           <button class="btn btn-amber" type="button" id="btnAlarmTest" onclick="testAlarmSiaga()">🔊 Uji</button>
           <button class="btn btn-green" type="button" onclick="copySummary()">💬 Salin Ringkasan WA</button>
@@ -991,7 +1033,7 @@
     <!-- 4 Station Cards -->
     <section class="stations-grid m-tab-item m-active" data-mtab="home">
       <!-- Cileungsi -->
-      <article class="station-card station-teal">
+      <article class="station-card station-emerald">
         <div class="st-top">
           <span class="st-name">CILEUNGSI</span>
           <span class="st-pill">Aman (&lt; BN)</span>
@@ -1010,7 +1052,7 @@
       </article>
 
       <!-- Cikeas -->
-      <article class="station-card station-teal">
+      <article class="station-card station-emerald">
         <div class="st-top">
           <span class="st-name">CIKEAS</span>
           <span class="st-pill">Aman (&lt; BN)</span>
@@ -1373,7 +1415,6 @@
       </div>
     </section>
 
-    <!-- Section 6: Kontak Penting Resmi -->
     <!-- Section 6: Kontak Penting -->
     <section class="card m-tab-item" data-mtab="news">
       <div class="section-header">
@@ -1562,7 +1603,7 @@ Jam 07.00 tma 80 (mendung tipis)
   </div>
 
   <footer>
-    Dashboard Pantauan TMA — KP2C Publik v.1.1 • <strong>Versi KP2C Publik v.1.1 Tersimpan</strong> • Data otomatis tersimpan lokal &amp; sinkron lintas perangkat.
+    <span class="footer-source">Sumber Data : Channel WA INFO KP2C</span>
   </footer>
 
   <!-- Bottom Navigation (khusus Mode Mobile v1.0) -->
@@ -1606,6 +1647,131 @@ Jam 07.00 tma 80 (mendung tipis)
     const ADMIN_USER = 'mahago';
     const ADMIN_PASS = 'msa211086';
 
+    // === DATA UTAMA & REGISTRI 10 TITIK PANTAU ===
+    const ACTIVE_STATIONS_STORAGE_KEY = 'kp2c_active_stations';
+    const STATION_ORDER = [
+      'cibongas',
+      'gunungsari',
+      'cileungsi',
+      'cileungsirv',
+      'cibinong',
+      'cikeas',
+      'p2c',
+      'p2crv',
+      'bekasi',
+      'bekasicbl'
+    ];
+    const DEFAULT_ACTIVE_STATIONS = ['cileungsi', 'cikeas', 'p2c', 'bekasi'];
+
+    let CHART_TIMES = ['00.30', '01.00', '01.30', '02.00', '02.30', '03.30', '04.30', '07.00', '08.00', '09.00', '10.00', '13.00', '14.00', '16.30', '18.30', '20.00'];
+    const STATION_CFG = {
+      cibongas:    { label: 'Cibongas', group: 'A. Hulu Cileungsi', color: '#0284c7', bn: 100 },
+      gunungsari:  { label: 'Gunung Sari', group: 'A. Hulu Cileungsi', color: '#0ea5e9', bn: 100 },
+      cileungsi:   { label: 'Cileungsi', group: 'A. Hulu Cileungsi', color: '#2563eb', bn: 100 },
+      cileungsirv: { label: 'Cileungsi River View', group: 'A. Hulu Cileungsi', color: '#3b82f6', bn: 100 },
+      cibinong:    { label: 'Cibinong', group: 'B. Hulu Cikeas', color: '#6d28d9', bn: 200 },
+      cikeas:      { label: 'Cikeas', group: 'B. Hulu Cikeas', color: '#7c3aed', bn: 200 },
+      p2c:         { label: 'P2C', group: 'C. Tengah', color: '#dc2626', bn: 350 },
+      p2crv:       { label: 'P2C River View', group: 'C. Tengah', color: '#ef4444', bn: 350 },
+      bekasi:      { label: 'Bendung Bekasi', group: 'D. Hilir', color: '#7f1d1d', bn: 250 },
+      bekasicbl:   { label: 'Pertemuan Kali Bekasi - CBL', group: 'D. Hilir', color: '#991b1b', bn: 250 }
+    };
+
+    let ACTIVE_STATIONS = [...DEFAULT_ACTIVE_STATIONS];
+    try {
+      const savedActive = JSON.parse(localStorage.getItem(ACTIVE_STATIONS_STORAGE_KEY) || 'null');
+      if (Array.isArray(savedActive) && savedActive.length) {
+        const merged = new Set([...DEFAULT_ACTIVE_STATIONS, ...savedActive.filter(k => STATION_CFG[k])]);
+        ACTIVE_STATIONS = STATION_ORDER.filter(k => merged.has(k));
+      }
+    } catch (e) {}
+
+    function saveActiveStations() {
+      try {
+        localStorage.setItem(ACTIVE_STATIONS_STORAGE_KEY, JSON.stringify(ACTIVE_STATIONS));
+      } catch (e) {}
+    }
+
+    function activateStation(key) {
+      if (!STATION_CFG[key]) return false;
+      if (!ACTIVE_STATIONS.includes(key)) {
+        const merged = new Set([...ACTIVE_STATIONS, key]);
+        ACTIVE_STATIONS = STATION_ORDER.filter(k => merged.has(k));
+        saveActiveStations();
+        return true;
+      }
+      return false;
+    }
+
+    function activateStationsFromSeries(seriesObj) {
+      if (!seriesObj) return false;
+      let changed = false;
+      STATION_ORDER.forEach(k => {
+        const arr = seriesObj[k];
+        if (Array.isArray(arr) && arr.some(v => v !== null && v !== undefined && !isNaN(v))) {
+          if (activateStation(k)) changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function getActiveStationKeys() {
+      return STATION_ORDER.filter(k => ACTIVE_STATIONS.includes(k));
+    }
+
+    let currentReportDate = 'Sabtu, 19/12/2026';
+    let currentUpdatedAt = '20.00 WIB';
+    let STATION_LEVEL_SIAGA = {
+      cibongas: 'Normal',
+      gunungsari: 'Normal',
+      cileungsi: 'Normal',
+      cileungsirv: 'Normal',
+      cibinong: 'Normal',
+      cikeas: 'Normal',
+      p2c: 'Normal',
+      p2crv: 'Normal',
+      bekasi: 'Siaga 3',
+      bekasicbl: 'Normal'
+    };
+    let STATION_WEATHER = {
+      cibongas:    [],
+      gunungsari:  [],
+      cileungsi:   ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      cileungsirv: [],
+      cibinong:    [],
+      cikeas:      ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'terang', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      p2c:         ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      p2crv:       [],
+      bekasi:      ['-', '-', '-', '-', '-', '-', '-', 'mendung tipis', 'mendung tipis', 'terang', 'terang', 'terang', 'gerimis', '-', 'hujan', 'hujan'],
+      bekasicbl:   []
+    };
+
+    const TMA_SERIES = {
+      cibongas:    [],
+      gunungsari:  [],
+      cileungsi:   [null, 100, 100, 100, 90, 90, 90, 80, 80, 80, 70, 60, 60, 70, 100, 90],
+      cileungsirv: [],
+      cibinong:    [],
+      cikeas:      [null, 380, 370, 340, 290, 240, 190, 170, 160, 150, 150, 140, 130, 160, 120, 130],
+      p2c:         [660, 640, 590, 580, 540, 480, 450, 370, 340, 300, 280, 210, 190, 300, 260, 230],
+      p2crv:       [],
+      bekasi:      [null, 720, 730, 720, 700, 670, 620, 590, 440, 420, 380, 300, 350, null, 390, 350],
+      bekasicbl:   []
+    };
+
+    const RATE_SERIES = {
+      cibongas:    [],
+      gunungsari:  [],
+      cileungsi:   [null, 0, 0, 0, -20, 0, 0, -4, 0, 0, -10, -3, 0, 4, 15, -7],
+      cileungsirv: [],
+      cibinong:    [],
+      cikeas:      [null, 0, -20, -60, -100, -50, -50, -8, -10, -10, 0, -3, -10, 12, -20, 7],
+      p2c:         [0, -40, -100, -20, -80, -60, -30, -32, -30, -40, -20, -23, -20, 44, -20, -20],
+      p2crv:       [],
+      bekasi:      [null, 0, 20, -20, -40, -30, -50, -12, -150, -20, -40, -27, 50, null, 9, -27],
+      bekasicbl:   []
+    };
+
     // === KONEKSI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ===
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDSEmvHLCz1nrIVJu-uRWJ-El_3vHZbH8Y",
@@ -1624,19 +1790,25 @@ Jam 07.00 tma 80 (mendung tipis)
         db.collection('kp2c_publik').doc('latest').onSnapshot((doc) => {
           if (doc.exists) {
             const cloudData = doc.data();
+            if (Array.isArray(cloudData.activeStations)) {
+              const merged = new Set([...ACTIVE_STATIONS, ...cloudData.activeStations.filter(k => STATION_CFG[k])]);
+              ACTIVE_STATIONS = STATION_ORDER.filter(k => merged.has(k));
+              saveActiveStations();
+            }
             if (Array.isArray(cloudData.times)) CHART_TIMES = cloudData.times;
             if (cloudData.series) {
-              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+              STATION_ORDER.forEach(k => {
                 if (Array.isArray(cloudData.series[k])) TMA_SERIES[k] = cloudData.series[k];
               });
+              activateStationsFromSeries(cloudData.series);
             }
             if (cloudData.rates) {
-              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+              STATION_ORDER.forEach(k => {
                 if (Array.isArray(cloudData.rates[k])) RATE_SERIES[k] = cloudData.rates[k];
               });
             }
             if (cloudData.bn) {
-              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+              STATION_ORDER.forEach(k => {
                 if (typeof cloudData.bn[k] === 'number' && !isNaN(cloudData.bn[k])) {
                   STATION_CFG[k].bn = cloudData.bn[k];
                 }
@@ -1749,44 +1921,6 @@ Jam 07.00 tma 80 (mendung tipis)
       }
       showToast('Log SOS dibersihkan.');
     }
-
-    // === DATA UTAMA ===
-    let CHART_TIMES = ['00.30', '01.00', '01.30', '02.00', '02.30', '03.30', '04.30', '07.00', '08.00', '09.00', '10.00', '13.00', '14.00', '16.30', '18.30', '20.00'];
-    const STATION_CFG = {
-      cileungsi: { label: 'Cileungsi', color: '#2563eb', bn: 100 },
-      cikeas: { label: 'Cikeas', color: '#7c3aed', bn: 200 },
-      p2c: { label: 'P2C', color: '#dc2626', bn: 350 },
-      bekasi: { label: 'Bendung Bekasi', color: '#7f1d1d', bn: 250 }
-    };
-
-    let currentReportDate = 'Sabtu, 19/12/2026';
-    let currentUpdatedAt = '20.00 WIB';
-    let STATION_LEVEL_SIAGA = {
-      cileungsi: 'Normal',
-      cikeas: 'Normal',
-      p2c: 'Normal',
-      bekasi: 'Siaga 3'
-    };
-    let STATION_WEATHER = {
-      cileungsi: ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
-      cikeas:    ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'terang', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
-      p2c:       ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
-      bekasi:    ['-', '-', '-', '-', '-', '-', '-', 'mendung tipis', 'mendung tipis', 'terang', 'terang', 'terang', 'gerimis', '-', 'hujan', 'hujan']
-    };
-
-    const TMA_SERIES = {
-      cileungsi: [null, 100, 100, 100, 90, 90, 90, 80, 80, 80, 70, 60, 60, 70, 100, 90],
-      cikeas:    [null, 380, 370, 340, 290, 240, 190, 170, 160, 150, 150, 140, 130, 160, 120, 130],
-      p2c:       [660, 640, 590, 580, 540, 480, 450, 370, 340, 300, 280, 210, 190, 300, 260, 230],
-      bekasi:    [null, 720, 730, 720, 700, 670, 620, 590, 440, 420, 380, 300, 350, null, 390, 350]
-    };
-
-    const RATE_SERIES = {
-      cileungsi: [null, 0, 0, 0, -20, 0, 0, -4, 0, 0, -10, -3, 0, 4, 15, -7],
-      cikeas:    [null, 0, -20, -60, -100, -50, -50, -8, -10, -10, 0, -3, -10, 12, -20, 7],
-      p2c:       [0, -40, -100, -20, -80, -60, -30, -32, -30, -40, -20, -23, -20, 44, -20, -20],
-      bekasi:    [null, 0, 20, -20, -40, -30, -50, -12, -150, -20, -40, -27, 50, null, 9, -27]
-    };
 
     // === ARSIP HARIAN AKTUAL (16–19 DESEMBER 2026) ===
     let DAILY_ARCHIVE = [
@@ -1921,26 +2055,23 @@ Jam 07.00 tma 80 (mendung tipis)
     }
 
     function getLatestStationValues() {
-      return {
-        cileungsi: getLatestEntry('cileungsi').value,
-        cikeas: getLatestEntry('cikeas').value,
-        p2c: getLatestEntry('p2c').value,
-        bekasi: getLatestEntry('bekasi').value
-      };
+      const out = {};
+      STATION_ORDER.forEach(k => {
+        out[k] = getLatestEntry(k).value;
+      });
+      return out;
     }
 
     function syncCurrentWebDataToShared() {
+      const bnMap = {};
+      STATION_ORDER.forEach(k => { bnMap[k] = STATION_CFG[k].bn; });
       saveSharedData({
         reportDate: currentReportDate,
         updatedAt: currentUpdatedAt,
+        activeStations: getActiveStationKeys(),
         times: CHART_TIMES,
         stations: getLatestStationValues(),
-        bn: {
-          cileungsi: STATION_CFG.cileungsi.bn,
-          cikeas: STATION_CFG.cikeas.bn,
-          p2c: STATION_CFG.p2c.bn,
-          bekasi: STATION_CFG.bekasi.bn
-        },
+        bn: bnMap,
         weather: STATION_WEATHER,
         levelSiaga: STATION_LEVEL_SIAGA,
         series: TMA_SERIES,
@@ -1957,12 +2088,10 @@ Jam 07.00 tma 80 (mendung tipis)
 
     function copySummary() {
       const latest = getLatestStationValues();
-      const text =
-        `Update TMA KP2C (${currentReportDate} - ${currentUpdatedAt})\n` +
-        `• Hulu Cileungsi: ${latest.cileungsi ?? '-'} cm (${STATION_LEVEL_SIAGA.cileungsi || 'Aman'}, BN ${STATION_CFG.cileungsi.bn})\n` +
-        `• Hulu Cikeas: ${latest.cikeas ?? '-'} cm (${STATION_LEVEL_SIAGA.cikeas || 'Aman'}, BN ${STATION_CFG.cikeas.bn})\n` +
-        `• P2C: ${latest.p2c ?? '-'} cm (${STATION_LEVEL_SIAGA.p2c || 'Aman'}, BN ${STATION_CFG.p2c.bn})\n` +
-        `• Bendung Bekasi: ${latest.bekasi ?? '-'} cm (${STATION_LEVEL_SIAGA.bekasi || 'Siaga 3'}, BN ${STATION_CFG.bekasi.bn})`;
+      const lines = getActiveStationKeys().map(k =>
+        `• ${STATION_CFG[k].label}: ${latest[k] ?? '-'} cm (${STATION_LEVEL_SIAGA[k] || 'Normal'}, BN ${STATION_CFG[k].bn})`
+      );
+      const text = `Update TMA KP2C (${currentReportDate} - ${currentUpdatedAt})\n` + lines.join('\n');
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -2020,22 +2149,33 @@ Jam 07.00 tma 80 (mendung tipis)
       const levelSiaga = { ...STATION_LEVEL_SIAGA };
       for (const line of lines) {
         const clean = line.replace(/[*_]/g, '').trim();
-        const lm = clean.match(/^(Pos\s+Cileungsi|Pos\s+Cikeas|P2C|Bawah\s+Bendung\s+Bekasi|Bendung\s+Bekasi)\s*:\s*(.+)$/i);
+        const lm = clean.match(/^(Cibongas|Gunung\s+Sari|Pos\s+Cileungsi|Cileungsi\s+River\s+View|Cibinong|Pos\s+Cikeas|P2C\s+River\s+View|P2C|Bawah\s+Bendung\s+Bekasi|Bendung\s+Bekasi|Pertemuan\s+Kali\s+Bekasi\s*[-–]?\s*CBL|Kali\s+Bekasi\s*[-–]?\s*CBL)\s*:\s*(.+)$/i);
         if (lm) {
           const keyRaw = lm[1].toLowerCase();
           const val = lm[2].trim();
-          if (keyRaw.includes('cileungsi')) levelSiaga.cileungsi = val;
+          if (keyRaw.includes('cibongas')) levelSiaga.cibongas = val;
+          else if (keyRaw.includes('gunung')) levelSiaga.gunungsari = val;
+          else if (keyRaw.includes('river view') && keyRaw.includes('cileungsi')) levelSiaga.cileungsirv = val;
+          else if (keyRaw.includes('cileungsi')) levelSiaga.cileungsi = val;
+          else if (keyRaw.includes('cibinong')) levelSiaga.cibinong = val;
           else if (keyRaw.includes('cikeas')) levelSiaga.cikeas = val;
+          else if (keyRaw.includes('river view') && keyRaw.includes('p2c')) levelSiaga.p2crv = val;
           else if (keyRaw.includes('p2c')) levelSiaga.p2c = val;
+          else if (keyRaw.includes('cbl')) levelSiaga.bekasicbl = val;
           else if (keyRaw.includes('bekasi')) levelSiaga.bekasi = val;
         }
       }
 
-      const parsedStations = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+      const parsedStations = {};
+      const dayOffsetMap = {};
+      const prevMinMap = {};
+      STATION_ORDER.forEach(k => {
+        parsedStations[k] = [];
+        dayOffsetMap[k] = 0;
+        prevMinMap[k] = -1;
+      });
       const bnMap = {};
       let activeKey = null;
-      let dayOffsetMap = { cileungsi: 0, cikeas: 0, p2c: 0, bekasi: 0 };
-      let prevMinMap = { cileungsi: -1, cikeas: -1, p2c: -1, bekasi: -1 };
 
       for (const rawLine of lines) {
         const clean = rawLine.replace(/[*_]/g, '').trim();
@@ -2044,9 +2184,15 @@ Jam 07.00 tma 80 (mendung tipis)
           activeKey = null;
           continue;
         }
-        if (/^hulu\s+cileungsi$/i.test(clean)) { activeKey = 'cileungsi'; continue; }
-        if (/^hulu\s+cikeas$/i.test(clean)) { activeKey = 'cikeas'; continue; }
-        if (/^pertemuan\s+cileungsi.*p2c/i.test(clean) || /^p2c$/i.test(clean)) { activeKey = 'p2c'; continue; }
+        if (/^(pos\s+)?cibongas$/i.test(clean)) { activeKey = 'cibongas'; continue; }
+        if (/^(pos\s+)?gunung\s+sari$/i.test(clean)) { activeKey = 'gunungsari'; continue; }
+        if (/^cileungsi\s+river\s+view$/i.test(clean)) { activeKey = 'cileungsirv'; continue; }
+        if (/^(hulu|pos)\s+cileungsi$/i.test(clean) || /^cileungsi$/i.test(clean)) { activeKey = 'cileungsi'; continue; }
+        if (/^(pos\s+)?cibinong$/i.test(clean)) { activeKey = 'cibinong'; continue; }
+        if (/^(hulu|pos)\s+cikeas$/i.test(clean) || /^cikeas$/i.test(clean)) { activeKey = 'cikeas'; continue; }
+        if (/^p2c\s+river\s+view$/i.test(clean)) { activeKey = 'p2crv'; continue; }
+        if (/^pertemuan\s+cileungsi.*p2c/i.test(clean) || /^p2c(\s*\(.*\))?$/i.test(clean)) { activeKey = 'p2c'; continue; }
+        if (/^pertemuan\s+kali\s+bekasi.*cbl/i.test(clean) || /^kali\s+bekasi.*cbl/i.test(clean) || /^cbl$/i.test(clean)) { activeKey = 'bekasicbl'; continue; }
         if (/^(bawah\s+)?bendung\s+bekasi$/i.test(clean)) { activeKey = 'bekasi'; continue; }
         if (!activeKey) continue;
 
@@ -2077,12 +2223,7 @@ Jam 07.00 tma 80 (mendung tipis)
         }
       }
 
-      const totalCount =
-        parsedStations.cileungsi.length +
-        parsedStations.cikeas.length +
-        parsedStations.p2c.length +
-        parsedStations.bekasi.length;
-
+      const totalCount = STATION_ORDER.reduce((sum, k) => sum + parsedStations[k].length, 0);
       if (totalCount === 0) {
         return { ok: false, error: 'Tidak ditemukan data "Jam HH.MM tma VALUE". Pastikan format laporan WA KP2C sudah benar.' };
       }
@@ -2094,15 +2235,18 @@ Jam 07.00 tma 80 (mendung tipis)
       const byDate = {};
       datesSorted.forEach(dStr => {
         const tSet = new Set();
-        ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+        STATION_ORDER.forEach(k => {
           parsedStations[k].filter(it => it.date === dStr).forEach(it => tSet.add(it.time));
         });
         const times = Array.from(tSet).sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
-        const series = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
-        const weatherMap = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
-        const rates = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+        const series = {};
+        const weatherMap = {};
+        const rates = {};
 
-        ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+        STATION_ORDER.forEach(k => {
+          series[k] = [];
+          weatherMap[k] = [];
+          rates[k] = [];
           const lookup = {};
           parsedStations[k].filter(it => it.date === dStr).forEach(it => { lookup[it.time] = it; });
           let prevVal = null, prevMin = null;
@@ -2134,6 +2278,8 @@ Jam 07.00 tma 80 (mendung tipis)
       const latestDateKey = datesSorted[datesSorted.length - 1];
       const latestBucket = byDate[latestDateKey];
       const latestTimeRaw = latestBucket.times[latestBucket.times.length - 1] || '20.00';
+      const counts = {};
+      STATION_ORDER.forEach(k => { counts[k] = parsedStations[k].length; });
 
       return {
         ok: true,
@@ -2148,12 +2294,7 @@ Jam 07.00 tma 80 (mendung tipis)
         series: latestBucket.series,
         weatherMap: latestBucket.weatherMap,
         rates: latestBucket.rates,
-        counts: {
-          cileungsi: parsedStations.cileungsi.length,
-          cikeas: parsedStations.cikeas.length,
-          p2c: parsedStations.p2c.length,
-          bekasi: parsedStations.bekasi.length
-        }
+        counts
       };
     }
 
@@ -2176,22 +2317,26 @@ Jam 07.00 tma 80 (mendung tipis)
       if (err) err.style.display = 'none';
       if (btnApply) btnApply.disabled = false;
 
-      const cardsHtml = ['cileungsi', 'cikeas', 'p2c', 'bekasi'].map(k => {
-        const arr = res.series[k];
+      const detectedKeys = STATION_ORDER.filter(k => (res.counts[k] || 0) > 0 || ACTIVE_STATIONS.includes(k));
+      const cardsHtml = detectedKeys.map(k => {
+        const arr = res.series[k] || [];
         let latestVal = '-';
         let latestTime = '-';
         for (let i = arr.length - 1; i >= 0; i--) {
-          if (arr[i] !== null) {
+          if (arr[i] !== null && arr[i] !== undefined) {
             latestVal = arr[i] + ' cm';
             latestTime = res.times[i];
             break;
           }
         }
         const bnVal = res.bnMap[k] ?? STATION_CFG[k].bn;
+        const isNewBadge = (!ACTIVE_STATIONS.includes(k) && (res.counts[k] || 0) > 0)
+          ? ' <span style="color:#059669;font-size:0.65rem;">(BARU)</span>'
+          : '';
         return `<div class="wa-preview-item">
-          <strong>${STATION_CFG[k].label} (${res.counts[k]} jam)</strong>
+          <strong>${STATION_CFG[k].label}${isNewBadge} (${res.counts[k] || 0} jam)</strong>
           <span>Terkini: <b>${latestVal}</b> (${latestTime})</span><br>
-          <span>BN: ${bnVal} cm • ${res.levelSiaga[k]}</span>
+          <span>BN: ${bnVal} cm • ${res.levelSiaga[k] || 'Normal'}</span>
         </div>`;
       }).join('');
 
@@ -2211,39 +2356,154 @@ Jam 07.00 tma 80 (mendung tipis)
         return;
       }
       const d = lastParsedWaData;
-      currentReportDate = d.reportDate;
-      currentUpdatedAt = d.updatedAt;
-      STATION_LEVEL_SIAGA = { ...STATION_LEVEL_SIAGA, ...d.levelSiaga };
-      CHART_TIMES = [...d.times];
 
-      ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+      // Ambil tanggal aktual saat ini (dari currentReportDate) untuk dibandingkan dengan data WA yang masuk
+      const curDateMatch = String(currentReportDate || '').match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
+      const curLatestDateStr = curDateMatch ? curDateMatch[1] : '19/12/2026';
+      const curLatestDateTs = dateStrToTs(curLatestDateStr);
+      const curLatestTimeMin = CHART_TIMES.length ? timeToMinutes(CHART_TIMES[CHART_TIMES.length - 1]) : -1;
+
+      // 1. Update Batas Normal (BN) bila ada di laporan WA
+      STATION_ORDER.forEach(k => {
         if (typeof d.bnMap[k] === 'number' && !isNaN(d.bnMap[k])) {
           STATION_CFG[k].bn = d.bnMap[k];
         }
-        TMA_SERIES[k] = [...d.series[k]];
-        RATE_SERIES[k] = [...d.rates[k]];
-        STATION_WEATHER[k] = [...d.weatherMap[k]];
       });
 
+      // 2. Masukkan / gabungkan semua tanggal dari data WA ke DAILY_ARCHIVE sesuai tanggal & jamnya
+      let hasNewerOrSameLatestDate = false;
       d.datesSorted.forEach(dateKey => {
         const b = d.byDate[dateKey];
+        const existingIdx = DAILY_ARCHIVE.findIndex(item => item.date === dateKey);
+        const existingArc = existingIdx >= 0 ? DAILY_ARCHIVE[existingIdx] : null;
+        const dateTs = dateStrToTs(dateKey);
+        if (dateTs >= curLatestDateTs) hasNewerOrSameLatestDate = true;
+
+        const arcTimeSet = new Set([
+          ...(existingArc && Array.isArray(existingArc.times) ? existingArc.times : []),
+          ...b.times
+        ]);
+        const mergedArcTimes = Array.from(arcTimeSet).sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
+        const snapSeries = {};
+
+        STATION_ORDER.forEach(k => {
+          const valByTime = {};
+          // Data yang sudah ada di arsip dimasukkan terlebih dahulu
+          if (existingArc && existingArc.series && Array.isArray(existingArc.series[k])) {
+            existingArc.times.forEach((t, i) => {
+              const v = existingArc.series[k][i];
+              if (v !== null && v !== undefined) valByTime[t] = v;
+            });
+          }
+          // Gabungkan data baru dari WA (jam baru disisipkan sesuai urutan, jam kosong tidak menimpa)
+          if (Array.isArray(b.series[k])) {
+            b.times.forEach((t, i) => {
+              const v = b.series[k][i];
+              if (v !== null && v !== undefined) valByTime[t] = v;
+            });
+          }
+          const hasArcData = Object.keys(valByTime).length > 0;
+          snapSeries[k] = hasArcData
+            ? mergedArcTimes.map(t => (valByTime[t] !== undefined ? valByTime[t] : null))
+            : [];
+        });
+
         const snap = {
           date: dateKey,
           label: `${getDayNameId(dateKey)}, ${dateKey} (Aktual)`,
           isSample: false,
-          times: [...b.times],
-          series: {
-            cileungsi: [...b.series.cileungsi],
-            cikeas: [...b.series.cikeas],
-            p2c: [...b.series.p2c],
-            bekasi: [...b.series.bekasi]
-          }
+          times: mergedArcTimes,
+          series: snapSeries
         };
-        const idx = DAILY_ARCHIVE.findIndex(item => item.date === dateKey);
-        if (idx >= 0) DAILY_ARCHIVE[idx] = snap;
+        if (existingIdx >= 0) DAILY_ARCHIVE[existingIdx] = snap;
         else DAILY_ARCHIVE.push(snap);
       });
       DAILY_ARCHIVE.sort((a, b) => dateStrToTs(a.date) - dateStrToTs(b.date));
+
+      // 3. Tentukan apakah data WA merupakan tanggal terbaru / lebih baru atau hanya data awalan (tanggal lama)
+      const incomingLatestDateTs = dateStrToTs(d.latestDateKey);
+      const isStrictlyOlderDate = incomingLatestDateTs < curLatestDateTs;
+      const incomingMaxTimeMin = d.times.length ? timeToMinutes(d.times[d.times.length - 1]) : -1;
+      const isOlderOrEqualTimeOnSameDate = (incomingLatestDateTs === curLatestDateTs) && (incomingMaxTimeMin < curLatestTimeMin);
+
+      if (isStrictlyOlderDate) {
+        // Hanya data tanggal awalan/lama -> aktifkan pos jika ada pos baru,
+        // tetapi JANGAN menimpa currentReportDate, currentUpdatedAt, STATION_LEVEL_SIAGA, atau TMA_SERIES terbaru!
+        STATION_ORDER.forEach(k => {
+          if ((d.counts[k] || 0) > 0) activateStation(k);
+        });
+        showToast(`Data awalan (${d.reportDate}) berhasil disisipkan ke arsip tanpa menimpa data terbaru (${curLatestDateStr})!`);
+      } else {
+        // Tanggal sama atau lebih baru -> gabungkan ke seri aktif berdasarkan jam
+        const targetDateKey = incomingLatestDateTs > curLatestDateTs ? d.latestDateKey : curLatestDateStr;
+        const targetBucket = d.byDate[targetDateKey];
+        const baseTimes = incomingLatestDateTs > curLatestDateTs ? [] : [...CHART_TIMES];
+        const mergedTimeSet = new Set([...baseTimes, ...(targetBucket ? targetBucket.times : d.times)]);
+        const newTimes = Array.from(mergedTimeSet).sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
+
+        STATION_ORDER.forEach(k => {
+          const existingValByTime = {};
+          const existingWeatherByTime = {};
+
+          if (incomingLatestDateTs === curLatestDateTs) {
+            CHART_TIMES.forEach((t, idx) => {
+              if (TMA_SERIES[k] && TMA_SERIES[k][idx] !== null && TMA_SERIES[k][idx] !== undefined) {
+                existingValByTime[t] = TMA_SERIES[k][idx];
+              }
+              if (STATION_WEATHER[k] && STATION_WEATHER[k][idx] !== undefined) {
+                existingWeatherByTime[t] = STATION_WEATHER[k][idx];
+              }
+            });
+          }
+
+          if (targetBucket && Array.isArray(targetBucket.series[k])) {
+            targetBucket.times.forEach((t, idx) => {
+              const val = targetBucket.series[k][idx];
+              if (val !== null && val !== undefined) {
+                existingValByTime[t] = val;
+                if (targetBucket.weatherMap[k] && targetBucket.weatherMap[k][idx] && targetBucket.weatherMap[k][idx] !== '-') {
+                  existingWeatherByTime[t] = targetBucket.weatherMap[k][idx];
+                }
+              }
+            });
+            if ((d.counts[k] || 0) > 0) activateStation(k);
+          }
+
+          const hasAnyData = Object.keys(existingValByTime).length > 0;
+          if (hasAnyData) {
+            TMA_SERIES[k] = newTimes.map(t => (existingValByTime[t] !== undefined ? existingValByTime[t] : null));
+            STATION_WEATHER[k] = newTimes.map(t => existingWeatherByTime[t] || '-');
+            RATE_SERIES[k] = computeRatesFromSeries(newTimes, TMA_SERIES[k]);
+          } else {
+            TMA_SERIES[k] = [];
+            STATION_WEATHER[k] = [];
+            RATE_SERIES[k] = [];
+          }
+        });
+
+        CHART_TIMES = newTimes;
+
+        // Pastikan jam terbaru diambil dari waktu paling akhir pada data aktif (sesuai data yang dimasukkan)
+        const latestActiveTime = newTimes.length
+          ? newTimes[newTimes.length - 1]
+          : (d.times && d.times.length ? d.times[d.times.length - 1] : '20.00');
+
+        // Perbarui tanggal, jam terbaru, dan status siaga bila data yang masuk tidak lebih lama dari data terupdate
+        if (incomingLatestDateTs > curLatestDateTs || incomingMaxTimeMin >= curLatestTimeMin) {
+          currentReportDate = `${getDayNameId(targetDateKey)}, ${targetDateKey}`;
+          currentUpdatedAt = `${latestActiveTime} WIB`;
+          STATION_LEVEL_SIAGA = { ...STATION_LEVEL_SIAGA, ...d.levelSiaga };
+          // Pastikan semua grafik & tabel riwayat otomatis mengarah ke tanggal terbaru hasil update
+          cycleSelectedDate = targetDateKey;
+          cycleRangeEnd = targetDateKey;
+          rateSelectedDate = targetDateKey;
+          rateRangeEnd = targetDateKey;
+          historySelectedDate = targetDateKey;
+          showToast(`Data WA berhasil digabungkan! Update terakhir: ${currentUpdatedAt}.`);
+        } else {
+          showToast('Data jam awalan berhasil disisipkan sesuai urutannya tanpa menimpa status terbaru!');
+        }
+      }
 
       try { localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(DAILY_ARCHIVE)); } catch (e) {}
       if (db) db.collection('kp2c_publik').doc('archive').set({ days: DAILY_ARCHIVE }, { merge: true }).catch(() => {});
@@ -2251,10 +2511,9 @@ Jam 07.00 tma 80 (mendung tipis)
       refreshEntireDashboard();
       syncCurrentWebDataToShared();
       closeWaModal();
-      showToast('Data WA berhasil diterapkan & dipisah per tanggal otomatis!');
     }
 
-    // === TAB & FILTER GRAFIK ===
+    // === TAB & FILTER GRAFIK 1: TMA ===
     let tmaTab = 'actual';
     let tmaFilter = 'all';
     let tmaChartInstance = null;
@@ -2495,17 +2754,16 @@ Jam 07.00 tma 80 (mendung tipis)
         return;
       }
       const todayStr = '19/12/2026';
+      const snapSeries = {};
+      STATION_ORDER.forEach(k => {
+        snapSeries[k] = Array.isArray(TMA_SERIES[k]) ? [...TMA_SERIES[k]] : [];
+      });
       const snap = {
         date: todayStr,
         label: 'Sab, 19/12/2026 (Aktual Tersimpan)',
         isSample: false,
         times: [...CHART_TIMES],
-        series: {
-          cileungsi: [...TMA_SERIES.cileungsi],
-          cikeas: [...TMA_SERIES.cikeas],
-          p2c: [...TMA_SERIES.p2c],
-          bekasi: [...TMA_SERIES.bekasi]
-        }
+        series: snapSeries
       };
       const idx = DAILY_ARCHIVE.findIndex(d => d.date === todayStr);
       if (idx >= 0) DAILY_ARCHIVE[idx] = snap;
@@ -2545,12 +2803,104 @@ Jam 07.00 tma 80 (mendung tipis)
       kActive.textContent = String(activeStations.size);
     }
 
+    function renderStationCards() {
+      const grid = document.querySelector('.stations-grid');
+      if (!grid) return;
+      const activeKeys = getActiveStationKeys();
+      grid.innerHTML = activeKeys.map(k => {
+        const cfg = STATION_CFG[k];
+        const info = getLatestEntry(k);
+        const bn = cfg.bn;
+        const val = info.value ?? 0;
+        const hasVal = info.value !== null && info.value !== undefined;
+        const diff = hasVal ? (val - bn) : 0;
+        const pct = (hasVal && bn > 0) ? ((diff / bn) * 100).toFixed(1) : '0.0';
+        const arrow = info.rate > 0 ? '↑' : (info.rate < 0 ? '↓' : '→');
+        const trendLabel = info.rate > 0 ? 'Naik' : (info.rate < 0 ? 'Turun' : 'Stabil');
+        const siagaStr = String(STATION_LEVEL_SIAGA[k] || '').trim();
+        const siagaLower = siagaStr.toLowerCase();
+
+        let colorClass = 'station-emerald';
+        if (siagaLower.includes('siaga 2') || siagaLower.includes('siaga 1')) {
+          colorClass = 'station-red';
+        } else if (siagaLower.includes('siaga 4') || siagaLower.includes('siaga 3')) {
+          colorClass = 'station-orange';
+        } else if (hasVal && val === bn) {
+          colorClass = 'station-blue';
+        } else if (hasVal && val < bn) {
+          colorClass = 'station-emerald';
+        } else if (hasVal && val > bn) {
+          colorClass = 'station-orange';
+        }
+
+        const pillText = !hasVal
+          ? `${siagaStr || 'Menunggu Data'}`
+          : (val === bn
+              ? `${siagaStr || 'Batas Normal'} (= BN)`
+              : (diff > 0
+                  ? `${(siagaStr && siagaLower !== 'normal' && siagaLower !== 'aman') ? `${siagaStr} (> BN)` : '> BN'}`
+                  : `${siagaStr || 'Aman'} (< BN)`));
+
+        const weatherStr = String(info.weather || '-').trim();
+        const weatherLower = weatherStr.toLowerCase();
+        let weatherClass = 'weather-terang';
+        if (weatherLower.includes('hujan') || weatherLower.includes('gerimis') || weatherLower.includes('deras') || weatherLower.includes('lebat')) {
+          weatherClass = 'weather-hujan';
+        } else if (weatherLower.includes('mendung') || weatherLower.includes('berawan')) {
+          weatherClass = 'weather-mendung';
+        }
+
+        return `<article class="station-card ${colorClass}" data-station="${k}">
+          <div class="st-top">
+            <span class="st-name">${cfg.label.toUpperCase()}</span>
+            <span class="st-pill">${pillText}</span>
+          </div>
+          <div class="st-prev">${info.prevValue !== null ? `Sebelumnya: ${info.prevValue} cm (${info.prevTime})` : 'Sebelumnya: -'}</div>
+          <div class="st-value">${hasVal ? `${info.value} cm ${arrow}` : '-'}</div>
+          <div class="st-meta">
+            <span>🕒 ${info.time !== '-' ? `${info.time} WIB` : '-'}</span>
+            <span class="weather-pill ${weatherClass}">${weatherStr}</span>
+          </div>
+          <div class="st-divider"></div>
+          <div class="st-row"><span>Tren Terakhir</span><strong>Laju: ${Math.abs(info.rate)} cm/jam (${trendLabel})</strong></div>
+          <div class="st-row"><span>Batas Normal (BN)</span><strong>${bn} cm</strong></div>
+          <div class="st-row"><span>Selisih vs BN</span><strong>${hasVal ? `${diff >= 0 ? '+' : ''}${diff} cm (${diff >= 0 ? '+' : ''}${pct}%)` : '-'}</strong></div>
+          <div class="st-row"><span>Puncak Hari Ini</span><strong>${info.peakVal !== null ? `${info.peakVal} cm (${info.peakTime})` : '-'}</strong></div>
+        </article>`;
+      }).join('');
+    }
+
+    function renderFilterPillGroups() {
+      const activeKeys = getActiveStationKeys();
+
+      const tmaGrp = document.getElementById('tmaFilterGroup');
+      if (tmaGrp) {
+        if (tmaFilter !== 'all' && !activeKeys.includes(tmaFilter)) tmaFilter = 'all';
+        tmaGrp.innerHTML =
+          `<button class="pill ${tmaFilter === 'all' ? 'active' : ''}" type="button" data-filter="all" onclick="setTmaFilter('all')">Semua Pos</button>` +
+          activeKeys.map(k =>
+            `<button class="pill ${tmaFilter === k ? 'active' : ''}" type="button" data-filter="${k}" onclick="setTmaFilter('${k}')">${STATION_CFG[k].label}</button>`
+          ).join('');
+      }
+
+      const rateGrp = document.getElementById('rateFilterGroup');
+      if (rateGrp) {
+        if (rateFilter !== 'all' && !activeKeys.includes(rateFilter)) rateFilter = 'all';
+        rateGrp.innerHTML =
+          `<button class="pill ${rateFilter === 'all' ? 'active' : ''}" type="button" data-rfilter="all" onclick="setRateFilter('all')">Semua Pos</button>` +
+          activeKeys.map(k =>
+            `<button class="pill ${rateFilter === k ? 'active' : ''}" type="button" data-rfilter="${k}" onclick="setRateFilter('${k}')">${STATION_CFG[k].label}</button>`
+          ).join('');
+      }
+    }
+
     function renderTmaMainChart() {
       const ctx = document.getElementById('tmaMainChart');
       if (!ctx || typeof Chart === 'undefined') return;
       if (tmaChartInstance) tmaChartInstance.destroy();
 
-      const keys = tmaFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [tmaFilter];
+      const activeKeys = getActiveStationKeys();
+      const keys = tmaFilter === 'all' ? activeKeys : [tmaFilter];
       let labels = [...CHART_TIMES];
       const datasets = [];
 
@@ -2558,7 +2908,7 @@ Jam 07.00 tma 80 (mendung tipis)
         keys.forEach(k => {
           datasets.push({
             label: STATION_CFG[k].label,
-            data: TMA_SERIES[k],
+            data: TMA_SERIES[k] || [],
             borderColor: STATION_CFG[k].color,
             backgroundColor: STATION_CFG[k].color,
             borderWidth: 2.2,
@@ -2579,10 +2929,10 @@ Jam 07.00 tma 80 (mendung tipis)
           });
         }
       } else if (tmaTab === 'peak') {
-        const k = tmaFilter === 'all' ? 'bekasi' : tmaFilter;
-        const base = TMA_SERIES[k];
+        const k = tmaFilter === 'all' ? (activeKeys.includes('bekasi') ? 'bekasi' : activeKeys[0]) : tmaFilter;
+        const base = TMA_SERIES[k] || [];
         const last = base[base.length - 1] || 0;
-        const rate = RATE_SERIES[k][RATE_SERIES[k].length - 1] || 0;
+        const rate = (RATE_SERIES[k] || [])[RATE_SERIES[k].length - 1] || 0;
         labels = [...CHART_TIMES, '21.00', '22.00'];
         datasets.push({
           label: STATION_CFG[k].label + ' (Aktual)',
@@ -2601,8 +2951,8 @@ Jam 07.00 tma 80 (mendung tipis)
           tension: 0.35
         });
       } else if (tmaTab === 'recession') {
-        const k = tmaFilter === 'all' ? 'bekasi' : tmaFilter;
-        const base = TMA_SERIES[k];
+        const k = tmaFilter === 'all' ? (activeKeys.includes('bekasi') ? 'bekasi' : activeKeys[0]) : tmaFilter;
+        const base = TMA_SERIES[k] || [];
         const last = base[base.length - 1] || 0;
         const bn = STATION_CFG[k].bn;
         labels = last > bn ? [...CHART_TIMES, '22.00', '23.45'] : [...CHART_TIMES];
@@ -2654,7 +3004,7 @@ Jam 07.00 tma 80 (mendung tipis)
             if (isLastDay && eMinFilter !== null && tMin > eMinFilter) return;
             labels.push(days.length > 1 ? `${shortDate} ${t}` : t);
             keys.forEach(k => {
-              const v = d.series[k][i];
+              const v = (d.series[k] && d.series[k][i] !== undefined) ? d.series[k][i] : null;
               seriesMap[k].push(v);
               filteredPointsByStation[k].push({ time: t, val: v });
             });
@@ -2678,7 +3028,7 @@ Jam 07.00 tma 80 (mendung tipis)
           });
         });
 
-        const bnKey = tmaFilter !== 'all' ? tmaFilter : 'bekasi';
+        const bnKey = tmaFilter !== 'all' ? tmaFilter : (activeKeys.includes('bekasi') ? 'bekasi' : activeKeys[0]);
         const bnVal = STATION_CFG[bnKey].bn;
         datasets.push({
           label: `Batas Normal ${STATION_CFG[bnKey].label} (${bnVal} cm)`,
@@ -2900,7 +3250,8 @@ Jam 07.00 tma 80 (mendung tipis)
       if (!ctx || typeof Chart === 'undefined') return;
       if (rateChartInstance) rateChartInstance.destroy();
 
-      const keys = rateFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [rateFilter];
+      const activeKeys = getActiveStationKeys();
+      const keys = rateFilter === 'all' ? activeKeys : [rateFilter];
       const days = getFilteredRateDays();
       const labels = [];
       const rateMap = {};
@@ -2916,7 +3267,7 @@ Jam 07.00 tma 80 (mendung tipis)
         const computedByStation = {};
         keys.forEach(k => {
           computedByStation[k] = (d.date === '19/12/2026' && d.times.length === CHART_TIMES.length)
-            ? RATE_SERIES[k]
+            ? (RATE_SERIES[k] || [])
             : computeRatesFromSeries(d.times, d.series[k] || []);
         });
 
@@ -2926,24 +3277,22 @@ Jam 07.00 tma 80 (mendung tipis)
           if (isLastDay && eMinFilter !== null && tMin > eMinFilter) return;
           labels.push(days.length > 1 ? `${shortDate} ${t}` : t);
           keys.forEach(k => {
-            rateMap[k].push(computedByStation[k][i]);
+            const val = computedByStation[k][i];
+            rateMap[k].push(val !== undefined ? val : null);
           });
         });
       });
 
-      const datasets = [];
-      keys.forEach(k => {
-        datasets.push({
-          label: STATION_CFG[k].label + ' (cm/jam)',
-          data: rateMap[k],
-          borderColor: STATION_CFG[k].color,
-          backgroundColor: STATION_CFG[k].color,
-          borderWidth: 2.2,
-          tension: 0.35,
-          spanGaps: true,
-          pointRadius: days.length > 1 ? 2 : 3
-        });
-      });
+      const datasets = keys.map(k => ({
+        label: STATION_CFG[k].label + ' (cm/jam)',
+        data: rateMap[k],
+        borderColor: STATION_CFG[k].color,
+        backgroundColor: STATION_CFG[k].color,
+        borderWidth: 2.2,
+        tension: 0.35,
+        spanGaps: true,
+        pointRadius: days.length > 1 ? 2 : 3
+      }));
 
       datasets.push({
         label: 'Stabil (0 cm/jam)',
@@ -2970,13 +3319,88 @@ Jam 07.00 tma 80 (mendung tipis)
       });
     }
 
+    function getFirstAboveBnTime(stationKey, bn) {
+      const arr = TMA_SERIES[stationKey] || [];
+      let lastBelowIdx = -1;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const v = arr[i];
+        if (v !== null && v !== undefined && v < bn) {
+          lastBelowIdx = i;
+          break;
+        }
+      }
+      for (let i = lastBelowIdx + 1; i < arr.length; i++) {
+        const v = arr[i];
+        if (v !== null && v !== undefined && v >= bn) {
+          return CHART_TIMES[i] || null;
+        }
+      }
+      return null;
+    }
+
+    function parseDateTimeMs(dateStr, timeStr) {
+      if (!dateStr || !timeStr || timeStr === '-') return null;
+      const dParts = String(dateStr).split('/');
+      if (dParts.length !== 3) return null;
+      const tParts = String(timeStr).replace(':', '.').split('.');
+      const dt = new Date(
+        parseInt(dParts[2], 10),
+        parseInt(dParts[1], 10) - 1,
+        parseInt(dParts[0], 10),
+        parseInt(tParts[0], 10) || 0,
+        parseInt(tParts[1], 10) || 0,
+        0
+      );
+      return dt.getTime();
+    }
+
+    function getAdaptiveTravelMinutes(baseMinutes, rate, val, bn) {
+      let factor = 1;
+      if (typeof rate === 'number' && !isNaN(rate)) {
+        if (rate >= 40) factor -= 0.25;
+        else if (rate >= 15) factor -= 0.15;
+        else if (rate > 0) factor -= 0.08;
+        else if (rate <= -30) factor += 0.18;
+        else if (rate <= -10) factor += 0.10;
+      }
+      if (bn > 0 && val > bn) {
+        const overRatio = (val - bn) / bn;
+        if (overRatio >= 0.8) factor -= 0.12;
+        else if (overRatio >= 0.4) factor -= 0.06;
+      }
+      return Math.max(10, Math.round(baseMinutes * Math.max(0.6, Math.min(1.4, factor))));
+    }
+
+    function formatCountdownText(diffMs) {
+      if (diffMs <= 0) {
+        const passedMin = Math.floor(Math.abs(diffMs) / 60000);
+        return passedMin > 0 ? `Telah Tiba (~${passedMin} mnt lalu)` : 'Sedang Tiba';
+      }
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs}j ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}d`;
+      return `${mins}m ${String(secs).padStart(2, '0')}d`;
+    }
+
+    function updateFlowCountdowns() {
+      const nowMs = Date.now();
+      document.querySelectorAll('.flow-countdown[data-eta-ms]').forEach(el => {
+        const etaMs = parseInt(el.getAttribute('data-eta-ms'), 10);
+        if (isNaN(etaMs)) return;
+        const diffMs = etaMs - nowMs;
+        el.textContent = formatCountdownText(diffMs);
+        el.style.color = diffMs <= 0 ? '#059669' : '#c2410c';
+      });
+    }
+
     function refreshEntireDashboard() {
-      const latestMap = {
-        cileungsi: getLatestEntry('cileungsi'),
-        cikeas: getLatestEntry('cikeas'),
-        p2c: getLatestEntry('p2c'),
-        bekasi: getLatestEntry('bekasi')
-      };
+      const activeKeys = getActiveStationKeys();
+      const latestMap = {};
+      STATION_ORDER.forEach(k => {
+        latestMap[k] = getLatestEntry(k);
+      });
 
       const brandSub = document.querySelector('.brand-sub');
       if (brandSub) {
@@ -2986,55 +3410,18 @@ Jam 07.00 tma 80 (mendung tipis)
       const tickerEl = document.getElementById('tickerMarquee');
       if (tickerEl) {
         const w = latestMap.bekasi.weather !== '-' ? latestMap.bekasi.weather : (latestMap.cileungsi.weather !== '-' ? latestMap.cileungsi.weather : 'Berawan / Mendung');
+        const stationTicker = activeKeys.map(k =>
+          `${STATION_CFG[k].label}: ${latestMap[k].value ?? '-'} cm (${latestMap[k].time}, BN ${STATION_CFG[k].bn} cm, ${STATION_LEVEL_SIAGA[k] || 'Normal'})`
+        ).join('  •  ');
         tickerEl.textContent =
           `Update ${currentReportDate} (${currentUpdatedAt})  •  ` +
-          `Hulu Cileungsi: ${latestMap.cileungsi.value ?? '-'} cm (${latestMap.cileungsi.time}, BN ${STATION_CFG.cileungsi.bn} cm, ${STATION_LEVEL_SIAGA.cileungsi || 'Normal'})  •  ` +
-          `Hulu Cikeas: ${latestMap.cikeas.value ?? '-'} cm (${latestMap.cikeas.time}, BN ${STATION_CFG.cikeas.bn} cm, ${STATION_LEVEL_SIAGA.cikeas || 'Normal'})  •  ` +
-          `P2C: ${latestMap.p2c.value ?? '-'} cm (${latestMap.p2c.time}, BN ${STATION_CFG.p2c.bn} cm, ${STATION_LEVEL_SIAGA.p2c || 'Normal'})  •  ` +
-          `Bendung Bekasi: ${latestMap.bekasi.value ?? '-'} cm (${latestMap.bekasi.time}, BN ${STATION_CFG.bekasi.bn} cm, ${STATION_LEVEL_SIAGA.bekasi || 'Siaga 3'})  •  ` +
+          stationTicker + `  •  ` +
           `Cuaca Lokal: ${w}  •  ` +
           `Waspada & pantau berkala bila TMA ≥ Batas Normal (BN)  •  ` +
           `Kontak Darurat 24 Jam: 112 (BPBD/Darurat) | 113 (Damkar) | 123 (PLN) | 119 (Ambulans)`;
       }
 
-      const cards = document.querySelectorAll('.stations-grid .station-card');
-      const order = ['cileungsi', 'cikeas', 'p2c', 'bekasi'];
-      cards.forEach((card, idx) => {
-        const k = order[idx];
-        const info = latestMap[k];
-        const bn = STATION_CFG[k].bn;
-        const val = info.value ?? 0;
-        const diff = val - bn;
-        const pct = bn > 0 ? ((diff / bn) * 100).toFixed(1) : '0.0';
-        const arrow = info.rate > 0 ? '↑' : (info.rate < 0 ? '↓' : '→');
-        const trendLabel = info.rate > 0 ? 'Naik' : (info.rate < 0 ? 'Turun' : 'Stabil');
-        const pillText = diff >= 0 ? `${STATION_LEVEL_SIAGA[k] || 'Siaga'} (> BN)` : `${STATION_LEVEL_SIAGA[k] || 'Aman'} (< BN)`;
-
-        const pillEl = card.querySelector('.st-pill');
-        const prevEl = card.querySelector('.st-prev');
-        const valEl = card.querySelector('.st-value');
-        const metaTime = card.querySelector('.st-meta span:first-child');
-        const weatherEl = card.querySelector('.weather-pill');
-        const rows = card.querySelectorAll('.st-row strong');
-
-        if (pillEl) pillEl.textContent = pillText;
-        if (prevEl) prevEl.textContent = info.prevValue !== null ? `Sebelumnya: ${info.prevValue} cm (${info.prevTime})` : 'Sebelumnya: -';
-        if (valEl) valEl.textContent = info.value !== null ? `${info.value} cm ${arrow}` : '-';
-        if (metaTime) metaTime.textContent = `🕒 ${info.time} WIB`;
-        if (weatherEl) weatherEl.textContent = info.weather || '-';
-        if (rows[0]) rows[0].textContent = `Laju: ${Math.abs(info.rate)} cm/jam (${trendLabel})`;
-        if (rows[1]) rows[1].textContent = `${bn} cm`;
-        if (rows[2]) rows[2].textContent = `${diff >= 0 ? '+' : ''}${diff} cm (${diff >= 0 ? '+' : ''}${pct}%)`;
-        if (rows[3]) rows[3].textContent = info.peakVal !== null ? `${info.peakVal} cm (${info.peakTime})` : '-';
-      });
-
-      const flowNodes = document.querySelectorAll('.flow-bar .flow-node span');
-      if (flowNodes[0]) flowNodes[0].textContent = `${latestMap.cileungsi.value ?? '-'} cm`;
-      if (flowNodes[1]) flowNodes[1].textContent = `${latestMap.cikeas.value ?? '-'} cm`;
-      if (flowNodes[2]) flowNodes[2].textContent = `${latestMap.p2c.value ?? '-'} cm`;
-      if (flowNodes[3]) flowNodes[3].textContent = `${latestMap.bekasi.value ?? '-'} cm`;
-
-      // Helper hitung jam tiba dari jam update terbaru (format HH.MM)
+      renderStationCards();
       const calcEtaTime = (timeStr, addMinutes) => {
         if (!timeStr || timeStr === '-') return '-';
         const baseMin = timeToMinutes(timeStr);
@@ -3043,38 +3430,66 @@ Jam 07.00 tma 80 (mendung tipis)
         const mm = String(totalMin % 60).padStart(2, '0');
         return `${hh}.${mm} WIB`;
       };
-
-      const flowMeta = document.querySelectorAll('.flow-meta-grid .flow-meta-item');
+      const flowMetaGrid = document.querySelector('.flow-meta-grid');
       const flowDateDesc = document.getElementById('flowDateDesc');
-      // Ambil hanya tanggal aktual terbaru (tanpa rentang jika currentReportDate berbentuk "a s/d b")
       const actualDateMatch = String(currentReportDate || '').match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
       const actualDateOnly = actualDateMatch ? actualDateMatch[1] : currentReportDate;
       if (flowDateDesc) {
         flowDateDesc.textContent = `Analisa & simulasi waktu tempuh air hanya menggunakan data aktual / update terbaru (saat TMA ≥ BN) • Tanggal Aktual: ${actualDateOnly} (Update: ${currentUpdatedAt})`;
       }
 
-      if (flowMeta[0]) {
-        flowMeta[0].innerHTML = (latestMap.cileungsi.value !== null && latestMap.cileungsi.value >= STATION_CFG.cileungsi.bn)
-          ? `<strong>Cileungsi → P2C:</strong> Est. Tiba ~${calcEtaTime(latestMap.cileungsi.time, 120)} (${actualDateOnly})`
-          : `<strong>Cileungsi → P2C:</strong> Normal (TMA &lt; BN)`;
+      if (flowMetaGrid) {
+        const formatFlowRoute = (fromKey, toLabel, addMinutes) => {
+          const info = latestMap[fromKey];
+          const bn = STATION_CFG[fromKey].bn;
+          const fromLabel = STATION_CFG[fromKey].label;
+          if (info && info.value !== null && info.value >= bn) {
+            const startTimeStr = getFirstAboveBnTime(fromKey, bn) || info.time;
+            const startMs = parseDateTimeMs(actualDateOnly, startTimeStr);
+            const adjMinutes = getAdaptiveTravelMinutes(addMinutes, info.rate, info.value, bn);
+            const etaMs = startMs !== null ? (startMs + adjMinutes * 60000) : null;
+            const etaLabel = etaMs !== null
+              ? new Date(etaMs).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB'
+              : calcEtaTime(startTimeStr, adjMinutes);
+            const cdHtml = etaMs !== null
+              ? ` <span class="flow-countdown" data-eta-ms="${etaMs}" style="font-weight:800;font-variant-numeric:tabular-nums;color:#c2410c;">${formatCountdownText(etaMs - Date.now())}</span>`
+              : '';
+            const rateNote = (typeof info.rate === 'number' && info.rate !== 0)
+              ? `, laju ${info.rate > 0 ? '+' : ''}${info.rate} cm/j`
+              : '';
+            return `<div class="flow-meta-item"><strong>${fromLabel} → ${toLabel}:</strong> Start ${startTimeStr} • ETA ~${etaLabel} (${adjMinutes} mnt${rateNote}) • Countdown:${cdHtml}</div>`;
+          }
+          return `<div class="flow-meta-item"><strong>${fromLabel} → ${toLabel}:</strong> Normal (TMA &lt; BN)</div>`;
+        };
+
+        const routeItems = [];
+        // Rute Hulu Cileungsi (tambahan tampil otomatis jika sudah aktif)
+        if (activeKeys.includes('cibongas')) routeItems.push(formatFlowRoute('cibongas', 'Gunung Sari', 60));
+        if (activeKeys.includes('gunungsari')) routeItems.push(formatFlowRoute('gunungsari', 'Cileungsi', 60));
+        routeItems.push(formatFlowRoute('cileungsi', 'P2C', 120));
+        if (activeKeys.includes('cileungsirv')) routeItems.push(formatFlowRoute('cileungsirv', 'P2C', 90));
+
+        // Rute Hulu Cikeas
+        if (activeKeys.includes('cibinong')) routeItems.push(formatFlowRoute('cibinong', 'Cikeas', 60));
+        routeItems.push(formatFlowRoute('cikeas', 'P2C', 120));
+
+        // Rute Tengah & Hilir (Rumah Duka Dharma Agung tetap dipertahankan)
+        routeItems.push(formatFlowRoute('p2c', 'Bendung Bekasi', 30));
+        if (activeKeys.includes('p2crv')) routeItems.push(formatFlowRoute('p2crv', 'Bendung Bekasi', 30));
+        routeItems.push(formatFlowRoute('bekasi', 'Dharma Agung', 30));
+        if (activeKeys.includes('bekasicbl')) routeItems.push(formatFlowRoute('bekasicbl', 'Kali Bekasi - CBL', 30));
+
+        const huluKeys = activeKeys.filter(k => STATION_CFG[k].group.startsWith('A.') || STATION_CFG[k].group.startsWith('B.'));
+        const hilirKeys = activeKeys.filter(k => STATION_CFG[k].group.startsWith('C.') || STATION_CFG[k].group.startsWith('D.'));
+
+        const statusHulu = huluKeys.map(k => `${STATION_CFG[k].label} ${latestMap[k].value ?? '-'}/BN ${STATION_CFG[k].bn}`).join(' • ');
+        const statusHilir = hilirKeys.map(k => `${STATION_CFG[k].label} ${latestMap[k].value ?? '-'}/BN ${STATION_CFG[k].bn}`).join(' • ');
+
+        routeItems.push(`<div class="flow-meta-item"><strong>Status Hulu:</strong> ${statusHulu || '-'}</div>`);
+        routeItems.push(`<div class="flow-meta-item"><strong>Status Hilir:</strong> ${statusHilir || '-'}</div>`);
+
+        flowMetaGrid.innerHTML = routeItems.join('');
       }
-      if (flowMeta[1]) {
-        flowMeta[1].innerHTML = (latestMap.cikeas.value !== null && latestMap.cikeas.value >= STATION_CFG.cikeas.bn)
-          ? `<strong>Cikeas → P2C:</strong> Est. Tiba ~${calcEtaTime(latestMap.cikeas.time, 120)} (${actualDateOnly})`
-          : `<strong>Cikeas → P2C:</strong> Normal (TMA &lt; BN)`;
-      }
-      if (flowMeta[2]) {
-        flowMeta[2].innerHTML = (latestMap.p2c.value !== null && latestMap.p2c.value >= STATION_CFG.p2c.bn)
-          ? `<strong>P2C → Bendung Bekasi:</strong> Est. Tiba ~${calcEtaTime(latestMap.p2c.time, 30)} (${actualDateOnly})`
-          : `<strong>P2C → Bendung Bekasi:</strong> Normal (TMA &lt; BN)`;
-      }
-      if (flowMeta[3]) {
-        flowMeta[3].innerHTML = (latestMap.bekasi.value !== null && latestMap.bekasi.value >= STATION_CFG.bekasi.bn)
-          ? `<strong>Bendung Bekasi → Dharma Agung:</strong> Est. Tiba ~${calcEtaTime(latestMap.bekasi.time, 30)} (${actualDateOnly})`
-          : `<strong>Bendung Bekasi → Dharma Agung:</strong> Normal (TMA &lt; BN)`;
-      }
-      if (flowMeta[4]) flowMeta[4].innerHTML = `<strong>Status Hulu:</strong> Cileungsi ${latestMap.cileungsi.value ?? '-'}/BN ${STATION_CFG.cileungsi.bn} • Cikeas ${latestMap.cikeas.value ?? '-'}/BN ${STATION_CFG.cikeas.bn}`;
-      if (flowMeta[5]) flowMeta[5].innerHTML = `<strong>Status Hilir:</strong> P2C ${latestMap.p2c.value ?? '-'}/BN ${STATION_CFG.p2c.bn} • Bendung Bekasi ${latestMap.bekasi.value ?? '-'}/BN ${STATION_CFG.bekasi.bn}`;
 
       populateHistoryDateSelect();
       renderHistoryTable();
@@ -3117,8 +3532,8 @@ Jam 07.00 tma 80 (mendung tipis)
       const sel = document.getElementById('historyStationSelect');
       if (!sel) return;
       const dayObj = DAILY_ARCHIVE.find(d => d.date === historySelectedDate) || DAILY_ARCHIVE[DAILY_ARCHIVE.length - 1];
-      const allKeys = ['cileungsi', 'cikeas', 'p2c', 'bekasi'];
-      const availableKeys = allKeys.filter(k => {
+      const activeKeys = getActiveStationKeys();
+      const availableKeys = activeKeys.filter(k => {
         const arr = (dayObj && dayObj.series && Array.isArray(dayObj.series[k])) ? dayObj.series[k] : [];
         return arr.some(v => v !== null && v !== undefined);
       });
@@ -3224,9 +3639,8 @@ Jam 07.00 tma 80 (mendung tipis)
     }
 
     function getSiaga2Or1Stations() {
-      const keys = ['cileungsi', 'cikeas', 'p2c', 'bekasi'];
       const results = [];
-      keys.forEach(k => {
+      getActiveStationKeys().forEach(k => {
         const statusStr = String(STATION_LEVEL_SIAGA[k] || '').trim();
         const lower = statusStr.toLowerCase();
         if (lower.includes('siaga 1') || lower.includes('siaga 2')) {
@@ -3249,7 +3663,6 @@ Jam 07.00 tma 80 (mendung tipis)
       if (alarmActive) return;
       alarmActive = true;
 
-      // Render pop-up daftar daerah Siaga 2 - Siaga 1
       const listEl = document.getElementById('alarmStationList');
       const subEl = document.getElementById('alarmOverlaySubtitle');
       const overlay = document.getElementById('alarmOverlay');
@@ -3276,7 +3689,6 @@ Jam 07.00 tma 80 (mendung tipis)
         overlay.classList.add('active');
       }
 
-      // Mainkan suara sirene berulang (650 Hz <-> 1450 Hz) menggunakan Web Audio API
       const ctx = initAlarmAudioContext();
       if (ctx) {
         try {
@@ -3408,24 +3820,12 @@ Jam 07.00 tma 80 (mendung tipis)
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function switchMobileTab(tab) {
-      document.querySelectorAll('.m-nav-btn').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-mnav') === tab);
-      });
-      document.querySelectorAll('main .m-tab-item').forEach(el => {
-        el.classList.toggle('m-active', el.getAttribute('data-mtab') === tab);
-      });
-      if (tab === 'chart') {
-        setTimeout(() => { renderTmaMainChart(); }, 60);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
     function updateLiveClock() {
       const el = document.getElementById('liveClock');
       if (!el) return;
       const now = new Date();
       el.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/:/g, '.') + ' WIB';
+      updateFlowCountdowns();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -3434,6 +3834,9 @@ Jam 07.00 tma 80 (mendung tipis)
       syncCurrentWebDataToShared();
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
+      if (document.body.classList.contains('mobile-mode')) {
+        switchMobileTab('home');
+      }
     });
   </script>
 </body>
