@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Pantauan TMA — KP2C Publik v1.0</title>
+  <title>Dashboard Pantauan TMA — KP2C Publik v.1.1</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Firebase SDK (Compat CDN agar jalan langsung di 1 file HTML / GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -375,6 +378,103 @@
       height: 290px;
       margin-top: 12px;
     }
+
+    /* Panel Kontrol & Ringkasan Tab Pola & Siklus ke BN */
+    .cycle-controls {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cycle-controls.show {
+      display: flex;
+    }
+    .cycle-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cycle-sub-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .cycle-select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .cycle-note {
+      font-size: 0.74rem;
+      color: #64748b;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #92400e;
+    }
+    .cycle-summary-section {
+      display: none;
+      margin-top: 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cycle-summary-section.show {
+      display: flex;
+    }
+    .cycle-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .cycle-kpi-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .cycle-kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .cycle-kpi-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+    .cycle-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .cycle-badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .cycle-badge-active {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+    body.mobile-mode .cycle-kpis {
+      grid-template-columns: repeat(2, 1fr);
+    }
     .vel-name { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
     .vel-val { font-size: 1.3rem; font-weight: 800; margin: 4px 0; }
     .vel-down { color: #059669; }
@@ -601,6 +701,70 @@
       display: none;
     }
 
+    /* Modal Update WA */
+    .modal-box.modal-wa {
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .wa-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      resize: vertical;
+      color: var(--text-main);
+      background: #f8fafc;
+    }
+    .wa-preview-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wa-preview-box.show {
+      display: flex;
+    }
+    .wa-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+    .wa-preview-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .wa-preview-item strong {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+    .wa-preview-item span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .wa-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     /* Footer */
     footer {
       max-width: 1280px;
@@ -609,6 +773,112 @@
       text-align: center;
       font-size: 0.78rem;
       color: var(--text-muted);
+    }
+
+    /* Mode Mobile v1.0 (In-Place Toggle) */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 10px;
+      z-index: 950;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .mobile-nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .m-nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #64748b;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .m-nav-icon {
+      width: 38px;
+      height: 28px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .m-nav-btn.active { color: #0f172a; }
+    .m-nav-btn.active .m-nav-icon { background: #0f172a; color: #ffffff; }
+
+    body.mobile-mode {
+      padding-bottom: 84px;
+    }
+    body.mobile-mode .container {
+      max-width: 480px;
+      padding: 0 12px;
+      gap: 14px;
+    }
+    body.mobile-mode .header-inner {
+      max-width: 480px;
+    }
+    body.mobile-mode .ticker-inner {
+      max-width: 480px;
+    }
+    body.mobile-mode .top-header {
+      padding: 12px 14px 10px;
+    }
+    body.mobile-mode .ticker-bar {
+      padding: 6px 14px;
+    }
+    body.mobile-mode .stations-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    body.mobile-mode .station-card {
+      padding: 12px;
+      border-radius: 14px;
+    }
+    body.mobile-mode .st-value {
+      font-size: 1.55rem;
+    }
+    body.mobile-mode .emergency-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    body.mobile-mode .flow-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-mode .flow-arrow {
+      text-align: center;
+    }
+    body.mobile-mode .mobile-bottom-nav {
+      display: block;
+    }
+    body.mobile-mode main .m-tab-item {
+      display: none;
+    }
+    body.mobile-mode main .m-tab-item.m-active {
+      display: block;
+    }
+    body.mobile-mode .stations-grid.m-tab-item.m-active {
+      display: grid;
+    }
+    body.mobile-mode footer {
+      max-width: 480px;
+      padding-bottom: 12px;
     }
   </style>
 </head>
@@ -623,8 +893,8 @@
           <div>
             <div class="brand-title">
               Dashboard Pantauan TMA — KP2C Publik
-              <span class="badge badge-version">v1.0</span>
-              <span class="badge badge-saved">✓ Versi Publik v1.0 Tersimpan</span>
+              <span class="badge badge-version">v.1.1</span>
+              <span class="badge badge-saved">✓ Versi KP2C Publik v.1.1 Tersimpan</span>
               <span class="badge badge-cloud">☁️ Cloud Sync Aktif</span>
               <span class="badge badge-warn">⚠ Data Lama (11j)</span>
               <span class="badge badge-admin" id="adminBadge">🔐 Admin: mahago</span>
@@ -635,11 +905,11 @@
           </div>
         </div>
         <div class="header-actions">
-          <button class="btn btn-dark" type="button">📱 Versi Mobile v1.1</button>
+          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">📱 Versi Mobile v1.0</button>
           <button class="btn btn-dark" type="button">🔇 Aktifkan Alarm Siaga</button>
           <button class="btn btn-amber" type="button">🔊 Uji</button>
           <button class="btn btn-green" type="button" onclick="copySummary()">💬 Salin Ringkasan WA</button>
-          <button class="btn btn-blue" type="button" id="btnUpdateWa" style="display:none;">📋 Update Data (Paste WA)</button>
+          <button class="btn btn-blue" type="button" id="btnUpdateWa" style="display:none;" onclick="openWaModal()">📋 Update Data (Paste WA)</button>
           <button class="btn btn-dark" type="button" id="btnLoginOpen" onclick="openLoginModal()">🔐 Login Admin</button>
           <button class="btn btn-red" type="button" id="btnLogout" style="display:none;" onclick="logoutAdmin()">🚪 Logout</button>
         </div>
@@ -661,7 +931,7 @@
   <main class="container">
 
     <!-- Emergency Numbers -->
-    <section class="card">
+    <section class="card m-tab-item m-active" data-mtab="home">
       <div class="section-header" style="margin-bottom: 10px;">
         <div class="section-title">☎ NOMOR DARURAT (1-KLIK HUBUNGI)</div>
         <div class="section-desc">Siaga 24 Jam</div>
@@ -687,7 +957,7 @@
     </section>
 
     <!-- 4 Station Cards -->
-    <section class="stations-grid">
+    <section class="stations-grid m-tab-item m-active" data-mtab="home">
       <!-- Cileungsi -->
       <article class="station-card station-teal">
         <div class="st-top">
@@ -766,7 +1036,7 @@
     </section>
 
     <!-- Section 1: Grafik TMA -->
-    <section class="card">
+    <section class="card m-tab-item" data-mtab="chart">
       <div class="section-header">
         <div>
           <div class="section-title">1. Grafik Tinggi Muka Air (TMA) &amp; Estimasi Surut</div>
@@ -776,6 +1046,7 @@
           <button class="pill active" type="button" data-tab="actual" onclick="switchTmaTab('actual')">Aktual</button>
           <button class="pill" type="button" data-tab="peak" onclick="switchTmaTab('peak')">Proyeksi Puncak TMA</button>
           <button class="pill" type="button" data-tab="recession" onclick="switchTmaTab('recession')">Surut ke BN</button>
+          <button class="pill" type="button" data-tab="cycle" onclick="switchTmaTab('cycle')">Pola &amp; Siklus ke BN</button>
         </div>
       </div>
 
@@ -787,62 +1058,77 @@
         <button class="pill" type="button" data-filter="bekasi" onclick="setTmaFilter('bekasi')">Bekasi</button>
       </div>
 
+      <!-- Panel Kontrol Khusus Tab Pola & Siklus ke BN -->
+      <div class="cycle-controls" id="cycleControls">
+        <div class="cycle-row">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span class="cycle-sub-label">Mode:</span>
+            <div class="pill-group" id="cycleModeGroup">
+              <button class="pill active" type="button" data-cmode="date" onclick="setCycleMode('date')">Per Tanggal</button>
+              <button class="pill" type="button" data-cmode="range" onclick="setCycleMode('range')">Rentang Tanggal</button>
+              <button class="pill" type="button" data-cmode="cycle" onclick="setCycleMode('cycle')">Per Siklus (→ BN)</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span class="cycle-sub-label" id="cycleSubLabel">Pilih Tanggal:</span>
+            <select class="cycle-select" id="cycleSubSelect" onchange="setCycleSubValue(this.value)"></select>
+            <button class="btn btn-dark" type="button" id="btnArchiveToday" style="display:none;" onclick="archiveTodaySnapshot()" title="Simpan catatan hari ini ke arsip lokal/cloud (Khusus Admin)">💾 Simpan Catatan Hari Ini ke Arsip</button>
+          </div>
+        </div>
+        <div class="cycle-note">
+          ℹ️ <strong>Catatan:</strong> 16–18 Des adalah data contoh simulasi untuk demo pola multi-tanggal; data riil (termasuk Sabtu, 19/12/2026) tersinkron otomatis dari penyimpanan lokal/Firebase. <span id="cyclePublicHint">Penyimpanan catatan harian ke arsip hanya tersedia di tampilan Admin.</span>
+        </div>
+      </div>
+
       <div class="chart-box">
         <canvas id="tmaMainChart"></canvas>
       </div>
-    </section>
 
-    <!-- Section 2: Grafik Laju -->
-    <section class="card">
-      <div class="section-header">
-        <div>
-          <div class="section-title">2. Grafik Tren Kecepatan Laju TMA (cm/jam)</div>
-          <div class="section-desc">Pantau kecepatan kenaikan atau penurunan muka air di tiap pos secara terpisah dari grafik tinggi TMA.</div>
+      <!-- Ringkasan KPI & Tabel Siklus (Khusus Tab Pola & Siklus ke BN) -->
+      <div class="cycle-summary-section" id="cycleSummarySection">
+        <div class="cycle-kpis">
+          <div class="cycle-kpi-card">
+            <div class="cycle-kpi-label">Jumlah Siklus Terdeteksi</div>
+            <div class="cycle-kpi-val" id="ckpiCount">0</div>
+          </div>
+          <div class="cycle-kpi-card">
+            <div class="cycle-kpi-label">Puncak Tertinggi</div>
+            <div class="cycle-kpi-val" id="ckpiPeak">-</div>
+          </div>
+          <div class="cycle-kpi-card">
+            <div class="cycle-kpi-label">Rata-rata Durasi ke BN</div>
+            <div class="cycle-kpi-val" id="ckpiAvgDur">-</div>
+          </div>
+          <div class="cycle-kpi-card">
+            <div class="cycle-kpi-label">Pos Masih &gt; BN</div>
+            <div class="cycle-kpi-val" id="ckpiActive" style="color:#c2410c;">0</div>
+          </div>
         </div>
-        <div class="pill-group" id="rateModeGroup">
-          <button class="pill active" type="button" data-mode="abs" onclick="setRateMode('abs')">Kecepatan Absolut</button>
-          <button class="pill" type="button" data-mode="signed" onclick="setRateMode('signed')">+/- Naik/Turun</button>
-        </div>
-      </div>
 
-      <div class="pill-group" id="rateFilterGroup">
-        <button class="pill active" type="button" data-filter="all" onclick="setRateFilter('all')">Semua Pos</button>
-        <button class="pill" type="button" data-filter="cileungsi" onclick="setRateFilter('cileungsi')">Cileungsi</button>
-        <button class="pill" type="button" data-filter="cikeas" onclick="setRateFilter('cikeas')">Cikeas</button>
-        <button class="pill" type="button" data-filter="p2c" onclick="setRateFilter('p2c')">P2C</button>
-        <button class="pill" type="button" data-filter="bekasi" onclick="setRateFilter('bekasi')">Bekasi</button>
-      </div>
-
-      <div class="chart-box">
-        <canvas id="tmaRateChart"></canvas>
-      </div>
-
-      <div class="velocity-grid" id="velocityCards">
-        <div class="vel-card is-down">
-          <div class="vel-name">Cileungsi</div>
-          <div class="vel-val vel-down">-7 cm/jam</div>
-          <div class="vel-status">Status: Turun</div>
-        </div>
-        <div class="vel-card is-up">
-          <div class="vel-name">Cikeas</div>
-          <div class="vel-val vel-up">+7 cm/jam</div>
-          <div class="vel-status">Status: Naik</div>
-        </div>
-        <div class="vel-card is-down">
-          <div class="vel-name">P2C</div>
-          <div class="vel-val vel-down">-20 cm/jam</div>
-          <div class="vel-status">Status: Turun</div>
-        </div>
-        <div class="vel-card is-down">
-          <div class="vel-name">Bekasi</div>
-          <div class="vel-val vel-down">-27 cm/jam</div>
-          <div class="vel-status">Status: Turun</div>
+        <div class="table-wrap">
+          <table id="cycleSummaryTable">
+            <thead>
+              <tr>
+                <th>Tanggal / Siklus</th>
+                <th>Pos</th>
+                <th>Mulai ≥ BN</th>
+                <th>Puncak (Jam)</th>
+                <th>Kembali &lt; BN</th>
+                <th>Durasi</th>
+                <th>Selisih Puncak vs BN</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="cycleSummaryBody">
+              <tr><td colspan="8" style="text-align:center;color:#64748b;">Tidak ada siklus terdeteksi untuk filter ini.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
     <!-- Section 3: Flow -->
-    <section class="card">
+    <section class="card m-tab-item" data-mtab="flow">
       <div class="section-header">
         <div>
           <div class="section-title">3. Aliran Sungai &amp; Estimasi Waktu Tiba</div>
@@ -868,28 +1154,57 @@
       </div>
     </section>
 
-    <!-- Section 4: Infrastructure -->
-    <section class="card">
+    <!-- Khusus Admin: Pemetaan Zona Terdampak & Sinyal SOS -->
+    <section class="card" id="adminSosSection" style="display:none;">
       <div class="section-header">
         <div>
-          <div class="section-title">4. Status Hujan Lokal, Pintu Air &amp; Infrastruktur</div>
-          <div class="section-desc">Update: 07.15 WIB (Live Bekasi)</div>
+          <div class="section-title">Pemetaan Zona Terdampak &amp; Sinyal SOS <span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;margin-left:6px;">Khusus Admin</span></div>
+          <div class="section-desc">Pemantauan otomatis 3 zona prioritas berdasarkan pos rujukan masing-masing.</div>
         </div>
       </div>
-      <div class="infra-grid">
-        <div class="infra-item"><div class="infra-label">Hujan Lokal</div><div class="infra-val">Berawan / Mendung</div></div>
-        <div class="infra-item"><div class="infra-label">Pintu Air / Bendung</div><div class="infra-val">Siaga / Sebagian Dibuka</div></div>
-        <div class="infra-item"><div class="infra-label">⚡ Listrik PLN</div><div class="infra-val">Normal / Menyala</div></div>
-        <div class="infra-item"><div class="infra-label">🛣 Akses Jalan Utama</div><div class="infra-val">Tergenang Sebagian (Bisa Dilalui)</div></div>
-        <div class="infra-item"><div class="infra-label">💧 Pompa Banjir</div><div class="infra-val">Aktif / Menyala</div></div>
+      <div class="zones-grid">
+        <div class="zone-card" style="background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Kemang Ifi Graha</div>
+            <span class="zone-badge zone-aman">AMAN</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Genangan Permukiman &amp; Jalan</div>
+          <div class="zone-desc">Amankan kendaraan ke dataran tinggi &amp; pantau saluran utama.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Kemang Ifi Graha')">🚨 Kirim Sinyal SOS (Kemang Ifi Graha)</button>
+        </div>
+
+        <div class="zone-card" style="background:#ffffff;border:1.5px solid #f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Perumahan BJI Irigasi</div>
+            <span class="zone-badge zone-waspada">WASPADA</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Genangan Area Rendah &amp; Drainase</div>
+          <div class="zone-desc">Waspada luapan saluran irigasi &amp; matikan listrik lantai bawah jika naik.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Perumahan BJI Irigasi')">🚨 Kirim Sinyal SOS (Perumahan BJI Irigasi)</button>
+        </div>
+
+        <div class="zone-card" style="background:#ffffff;border:1.5px solid #f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Sekitar Rumah Duka Dharma Agung</div>
+            <span class="zone-badge zone-waspada">WASPADA</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Debit Tinggi Hilir</div>
+          <div class="zone-desc">Hindari area tepi sungai &amp; pantau status Bendung Bekasi.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Sekitar Rumah Duka Dharma Agung')">🚨 Kirim Sinyal SOS (Sekitar Rumah Duka Dharma Agung)</button>
+        </div>
       </div>
-      <div style="margin-top: 12px; font-size: 0.8rem; color: #334155; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid var(--border);">
-        <strong>Catatan Petugas:</strong> Update 15.00 WIB: Hulu Cibongas/Cileungsi/Cibinong Gerimis; Hulu Cikeas, P2C &amp; Bawah Bendung Bekasi Hujan (Semua Pos TMA Normal).
+
+      <div class="sos-log">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="color:#b91c1c;font-size:0.75rem;letter-spacing:0.03em;">LOG LAPORAN DARURAT (SOS)</strong>
+          <button type="button" onclick="clearAdminSOSLog()" style="background:none;border:none;font-size:0.75rem;font-weight:600;color:#475569;cursor:pointer;">Bersihkan Log</button>
+        </div>
+        <div id="adminSosLogList" style="font-style:italic;color:#64748b;">Belum ada laporan SOS aktif.</div>
       </div>
     </section>
 
     <!-- Riwayat TMA Table -->
-    <section class="card">
+    <section class="card m-tab-item" data-mtab="history">
       <div class="section-header">
         <div>
           <div class="section-title">Riwayat TMA</div>
@@ -930,11 +1245,11 @@
       </div>
     </section>
 
-    <!-- Section 5: News -->
-    <section class="card">
+    <!-- Section 4: News -->
+    <section class="card m-tab-item" data-mtab="news">
       <div class="section-header">
         <div>
-          <div class="section-title">5. Update Berita &amp; Verifikasi Media Sosial</div>
+          <div class="section-title">4. Update Berita &amp; Verifikasi Media Sosial</div>
           <div class="section-desc">Pantau &amp; cek kebenaran berita banjir Bekasi / KP2C dari media terverifikasi • Rentang: 2–3 hari sekitar Sabtu, 19/12/2026</div>
         </div>
       </div>
@@ -983,9 +1298,73 @@
     </div>
   </div>
 
+  <!-- Modal Update Data (Paste WA) — Khusus Admin -->
+  <div class="modal-backdrop" id="waUpdateModal">
+    <div class="modal-box modal-wa">
+      <div class="modal-header">
+        <div class="modal-title">📋 Update Data TMA (Paste Laporan WA KP2C)</div>
+        <button class="modal-close" type="button" onclick="closeWaModal()">×</button>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-muted);">
+        Tempelkan teks laporan resmi KP2C dari WhatsApp di bawah ini, lalu klik <strong>Preview Hasil Parsing</strong> sebelum menerapkan ke dashboard &amp; Firebase.
+      </div>
+      <div class="form-group">
+        <label for="waInputText">Teks Laporan WhatsApp KP2C</label>
+        <textarea id="waInputText" class="wa-textarea" placeholder="*Info Komunitas Peduli Sungai Cileungsi Cikeas (KP2C)*
+
+Level Siaga:
+Pos Cileungsi: *Normal*
+Pos Cikeas: *Normal*
+P2C: *Normal*
+Bawah Bendung Bekasi: *Siaga 3*
+
+Sabtu  19/12/2026
+
+*Hulu Cileungsi*
+*BATAS NORMAL 100 cm*
+Jam 01.00 tma 100
+Jam 07.00 tma 80 (mendung tipis)
+..."></textarea>
+      </div>
+      <div class="login-error" id="waParseError"></div>
+      <div class="wa-preview-box" id="waPreviewBox"></div>
+      <div class="wa-modal-actions">
+        <button class="btn btn-dark" type="button" onclick="closeWaModal()">Batal / Tutup</button>
+        <button class="btn btn-amber" type="button" onclick="previewWaParsing()">🔍 Preview Hasil Parsing</button>
+        <button class="btn btn-green" type="button" id="btnApplyWa" onclick="applyWaUpdate()" disabled>✓ Terapkan &amp; Sinkronkan</button>
+      </div>
+    </div>
+  </div>
+
   <footer>
-    Dashboard Pantauan TMA — KP2C Publik v1.0 • <strong>Versi Publik v1.0 Tersimpan</strong> • Data otomatis tersimpan lokal &amp; sinkron lintas perangkat.
+    Dashboard Pantauan TMA — KP2C Publik v.1.1 • <strong>Versi KP2C Publik v.1.1 Tersimpan</strong> • Data otomatis tersimpan lokal &amp; sinkron lintas perangkat.
   </footer>
+
+  <!-- Bottom Navigation (khusus Mode Mobile v1.0) -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+    <div class="mobile-nav-inner">
+      <button type="button" class="m-nav-btn active" data-mnav="home" onclick="switchMobileTab('home')">
+        <span class="m-nav-icon">🏠</span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="chart" onclick="switchMobileTab('chart')">
+        <span class="m-nav-icon">📈</span>
+        <span>Grafik</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="flow" onclick="switchMobileTab('flow')">
+        <span class="m-nav-icon">🌊</span>
+        <span>Aliran</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="history" onclick="switchMobileTab('history')">
+        <span class="m-nav-icon">🕒</span>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="news" onclick="switchMobileTab('news')">
+        <span class="m-nav-icon">📰</span>
+        <span>Berita</span>
+      </button>
+    </div>
+  </nav>
 
   <script>
     function showToast(msg) {
@@ -996,30 +1375,173 @@
       window._toastTimer = setTimeout(() => box.classList.remove('show'), 2500);
     }
 
-    function filterTable() {
-      const q = document.getElementById('historySearch').value.toLowerCase();
-      const rows = document.querySelectorAll('#historyTable tbody tr');
-      rows.forEach(row => {
-        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-      });
-    }
-
+    const SHARED_STORAGE_KEY = 'kp2c_publik_v1_shared_data';
     const ADMIN_USER = 'mahago';
     const ADMIN_PASS = 'msa211086';
 
-    function updateAdminUI() {
-      const isLoggedIn = localStorage.getItem('kp2c_admin_logged_in') === '1';
-      document.getElementById('adminBadge').style.display = isLoggedIn ? 'inline-flex' : 'none';
-      document.getElementById('btnLoginOpen').style.display = isLoggedIn ? 'none' : 'inline-flex';
-      document.getElementById('btnLogout').style.display = isLoggedIn ? 'inline-flex' : 'none';
-      document.getElementById('btnUpdateWa').style.display = isLoggedIn ? 'inline-flex' : 'none';
+    // === KONEKSI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ===
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDSEmvHLCz1nrIVJu-uRWJ-El_3vHZbH8Y",
+      authDomain: "dashboard-banjir-bekasi.firebaseapp.com",
+      projectId: "dashboard-banjir-bekasi",
+      storageBucket: "dashboard-banjir-bekasi.firebasestorage.app",
+      messagingSenderId: "318759243394",
+      appId: "1:318759243394:web:e859b2387ccae38babae9b",
+      measurementId: "G-VPJRS10MSF"
+    };
+
+    let db = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        db = firebase.firestore();
+        // Pantau perubahan data TMA & SOS secara real-time dari cloud
+        db.collection('kp2c_publik').doc('latest').onSnapshot((doc) => {
+          if (doc.exists) {
+            const cloudData = doc.data();
+            if (Array.isArray(cloudData.times) && cloudData.times.length) {
+              CHART_TIMES = [...cloudData.times];
+            }
+            if (cloudData.series) {
+              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+                if (Array.isArray(cloudData.series[k])) TMA_SERIES[k] = cloudData.series[k];
+              });
+            }
+            if (cloudData.rates) {
+              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+                if (Array.isArray(cloudData.rates[k])) RATE_SERIES[k] = cloudData.rates[k];
+              });
+            }
+            if (cloudData.bn) {
+              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+                if (typeof cloudData.bn[k] === 'number' && !isNaN(cloudData.bn[k])) {
+                  STATION_CFG[k].bn = cloudData.bn[k];
+                }
+              });
+            }
+            if (cloudData.weather) {
+              STATION_WEATHER = { ...STATION_WEATHER, ...cloudData.weather };
+            }
+            if (cloudData.levelSiaga) {
+              STATION_LEVEL_SIAGA = { ...STATION_LEVEL_SIAGA, ...cloudData.levelSiaga };
+            }
+            if (cloudData.reportDate) currentReportDate = cloudData.reportDate;
+            if (cloudData.updatedAt) currentUpdatedAt = cloudData.updatedAt;
+            if (Array.isArray(cloudData.sosLogs)) {
+              adminSosLogs = cloudData.sosLogs;
+              renderAdminSOSLog();
+            }
+            refreshEntireDashboard();
+            showToast('Data tersinkron real-time dari Firebase!');
+          }
+        }, (err) => {
+          console.warn('Menunggu aktivasi Firestore Database:', err.message);
+        });
+      }
+    } catch (e) {
+      console.warn('Inisialisasi Firebase gagal:', e);
+    }
+
+    function saveSharedData(payload) {
+      try {
+        localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify({
+          ...payload,
+          savedAt: new Date().toISOString()
+        }));
+      } catch (e) {}
+      // Kirim juga ke Firebase Firestore agar semua pengunjung ter-update otomatis
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({
+          ...payload,
+          sosLogs: adminSosLogs,
+          updatedAtIso: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      }
+    }
+    let adminSosLogs = [];
+
+    function renderAdminSOSLog() {
+      const el = document.getElementById('adminSosLogList');
+      if (!el) return;
+      if (!adminSosLogs.length) {
+        el.innerHTML = 'Belum ada laporan SOS aktif.';
+        el.style.fontStyle = 'italic';
+        return;
+      }
+      el.style.fontStyle = 'normal';
+      el.innerHTML = adminSosLogs.join('<br>');
     }
 
     function openLoginModal() {
-      document.getElementById('loginError').style.display = 'none';
-      document.getElementById('loginUser').value = '';
-      document.getElementById('loginPass').value = '';
+      const err = document.getElementById('loginError');
+      if (err) err.style.display = 'none';
       document.getElementById('loginModal').classList.add('open');
+    }
+
+    function updateAdminUI() {
+      const isLoggedIn = localStorage.getItem('kp2c_admin_logged_in') === '1';
+      const adminBadge = document.getElementById('adminBadge');
+      const btnUpdateWa = document.getElementById('btnUpdateWa');
+      const btnLoginOpen = document.getElementById('btnLoginOpen');
+      const btnLogout = document.getElementById('btnLogout');
+      const adminSosSection = document.getElementById('adminSosSection');
+      const btnArchiveToday = document.getElementById('btnArchiveToday');
+      const cyclePublicHint = document.getElementById('cyclePublicHint');
+
+      if (adminBadge) adminBadge.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (btnUpdateWa) btnUpdateWa.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (btnLoginOpen) btnLoginOpen.style.display = isLoggedIn ? 'none' : 'inline-flex';
+      if (btnLogout) btnLogout.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (adminSosSection) adminSosSection.style.display = isLoggedIn ? 'block' : 'none';
+      if (btnArchiveToday) btnArchiveToday.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (cyclePublicHint) cyclePublicHint.style.display = isLoggedIn ? 'none' : 'inline';
+    }
+
+    function syncCurrentWebDataToShared() {
+      saveSharedData({
+        reportDate: currentReportDate,
+        updatedAt: currentUpdatedAt,
+        times: CHART_TIMES,
+        stations: getLatestStationValues(),
+        bn: {
+          cileungsi: STATION_CFG.cileungsi.bn,
+          cikeas: STATION_CFG.cikeas.bn,
+          p2c: STATION_CFG.p2c.bn,
+          bekasi: STATION_CFG.bekasi.bn
+        },
+        weather: STATION_WEATHER,
+        levelSiaga: STATION_LEVEL_SIAGA,
+        series: TMA_SERIES,
+        rates: RATE_SERIES
+      });
+    }
+
+    function filterTable() {
+      const q = (document.getElementById('historySearch')?.value || '').toLowerCase();
+      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function logAdminSOS(zone) {
+      const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      adminSosLogs.unshift(`• [${time} WIB] Sinyal SOS dikirim untuk <strong>${zone}</strong>`);
+      renderAdminSOSLog();
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({ sosLogs: adminSosLogs }, { merge: true }).catch(() => {});
+      }
+      showToast('Sinyal SOS dikirim untuk ' + zone);
+    }
+
+    function clearAdminSOSLog() {
+      adminSosLogs = [];
+      renderAdminSOSLog();
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({ sosLogs: [] }, { merge: true }).catch(() => {});
+      }
+      showToast('Log SOS dibersihkan.');
     }
 
     function closeLoginModal() {
@@ -1049,12 +1571,13 @@
     updateAdminUI();
 
     function copySummary() {
+      const latest = getLatestStationValues();
       const text =
-        'Update TMA KP2C (Sabtu, 19/12/2026 - 20.00 WIB)\n' +
-        '• Hulu Cileungsi: 90 cm (Aman, BN 100)\n' +
-        '• Hulu Cikeas: 130 cm (Aman, BN 200)\n' +
-        '• P2C: 230 cm (Aman, BN 350)\n' +
-        '• Bendung Bekasi: 350 cm (Siaga 3, BN 250)';
+        `Update TMA KP2C (${currentReportDate} - ${currentUpdatedAt})\n` +
+        `• Hulu Cileungsi: ${latest.cileungsi ?? '-'} cm (${STATION_LEVEL_SIAGA.cileungsi || 'Aman'}, BN ${STATION_CFG.cileungsi.bn})\n` +
+        `• Hulu Cikeas: ${latest.cikeas ?? '-'} cm (${STATION_LEVEL_SIAGA.cikeas || 'Aman'}, BN ${STATION_CFG.cikeas.bn})\n` +
+        `• P2C: ${latest.p2c ?? '-'} cm (${STATION_LEVEL_SIAGA.p2c || 'Aman'}, BN ${STATION_CFG.p2c.bn})\n` +
+        `• Bendung Bekasi: ${latest.bekasi ?? '-'} cm (${STATION_LEVEL_SIAGA.bekasi || 'Siaga 3'}, BN ${STATION_CFG.bekasi.bn})`;
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -1065,12 +1588,27 @@
     }
 
     // === DATA & GRAFIK INTERAKTIF (1. TMA & 1B. LAJU) ===
-    const CHART_TIMES = ['00.30', '01.00', '01.30', '02.00', '02.30', '03.30', '04.30', '07.00', '08.00', '09.00', '10.00', '13.00', '14.00', '16.30', '18.30', '20.00'];
+    let CHART_TIMES = ['00.30', '01.00', '01.30', '02.00', '02.30', '03.30', '04.30', '07.00', '08.00', '09.00', '10.00', '13.00', '14.00', '16.30', '18.30', '20.00'];
     const STATION_CFG = {
       cileungsi: { label: 'Cileungsi', color: '#2563eb', bn: 100 },
       cikeas: { label: 'Cikeas', color: '#7c3aed', bn: 200 },
       p2c: { label: 'P2C', color: '#dc2626', bn: 350 },
       bekasi: { label: 'Bekasi', color: '#7f1d1d', bn: 250 }
+    };
+
+    let currentReportDate = 'Sabtu, 19/12/2026';
+    let currentUpdatedAt = '20.00 WIB';
+    let STATION_LEVEL_SIAGA = {
+      cileungsi: 'Normal',
+      cikeas: 'Normal',
+      p2c: 'Normal',
+      bekasi: 'Siaga 3'
+    };
+    let STATION_WEATHER = {
+      cileungsi: ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      cikeas:    ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'terang', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      p2c:       ['hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'hujan', 'mendung tipis', 'terang', 'terang', 'terang', 'terang', 'terang', 'gerimis', 'hujan', 'hujan'],
+      bekasi:    ['-', '-', '-', '-', '-', '-', '-', 'mendung tipis', 'mendung tipis', 'terang', 'terang', 'terang', 'gerimis', '-', 'hujan', 'hujan']
     };
 
     const TMA_SERIES = {
@@ -1087,12 +1625,720 @@
       bekasi:    [null, 0, 20, -20, -40, -30, -50, -12, -150, -20, -40, -27, 50, null, 9, -27]
     };
 
+    // === FITUR MODAL UPDATE DATA (PASTE WA KP2C) ===
+    let lastParsedWaData = null;
+
+    function openWaModal() {
+      const isLoggedIn = localStorage.getItem('kp2c_admin_logged_in') === '1';
+      if (!isLoggedIn) {
+        showToast('Akses ditolak: Update Data (Paste WA) hanya untuk Admin.');
+        return;
+      }
+      const err = document.getElementById('waParseError');
+      const prev = document.getElementById('waPreviewBox');
+      const btnApply = document.getElementById('btnApplyWa');
+      if (err) err.style.display = 'none';
+      if (prev) prev.classList.remove('show');
+      if (btnApply) btnApply.disabled = true;
+      lastParsedWaData = null;
+      document.getElementById('waUpdateModal').classList.add('open');
+    }
+
+    function closeWaModal() {
+      document.getElementById('waUpdateModal').classList.remove('open');
+    }
+
+    function timeToMinutes(t) {
+      const parts = String(t).replace(':', '.').split('.');
+      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    }
+
+    function getLatestEntry(stationKey) {
+      const arr = TMA_SERIES[stationKey] || [];
+      const rates = RATE_SERIES[stationKey] || [];
+      const weathers = STATION_WEATHER[stationKey] || [];
+      let lastIdx = -1;
+      let prevIdx = -1;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i] !== null && arr[i] !== undefined) {
+          if (lastIdx === -1) lastIdx = i;
+          else if (prevIdx === -1) { prevIdx = i; break; }
+        }
+      }
+      let peakVal = -Infinity;
+      let peakTime = '-';
+      arr.forEach((v, i) => {
+        if (v !== null && v !== undefined && v > peakVal) {
+          peakVal = v;
+          peakTime = CHART_TIMES[i] || '-';
+        }
+      });
+      return {
+        value: lastIdx >= 0 ? arr[lastIdx] : null,
+        time: lastIdx >= 0 ? CHART_TIMES[lastIdx] : '-',
+        prevValue: prevIdx >= 0 ? arr[prevIdx] : null,
+        prevTime: prevIdx >= 0 ? CHART_TIMES[prevIdx] : '-',
+        rate: lastIdx >= 0 ? (rates[lastIdx] ?? 0) : 0,
+        weather: lastIdx >= 0 ? (weathers[lastIdx] || '-') : '-',
+        peakVal: peakVal > -Infinity ? peakVal : null,
+        peakTime
+      };
+    }
+
+    function getLatestStationValues() {
+      return {
+        cileungsi: getLatestEntry('cileungsi').value,
+        cikeas: getLatestEntry('cikeas').value,
+        p2c: getLatestEntry('p2c').value,
+        bekasi: getLatestEntry('bekasi').value
+      };
+    }
+
+    function parseKp2cWaMessage(rawText) {
+      const text = String(rawText || '').replace(/\r/g, '');
+      const lines = text.split('\n').map(l => l.trim());
+
+      // 1. Tanggal laporan (contoh: "Sabtu  19/12/2026" atau "19/12/2026")
+      let reportDate = currentReportDate;
+      const dateRegex = /((?:Senin|Selasa|Rabu|Kamis|Jumat|Jum'at|Sabtu|Minggu)\s*,?\s*)?(\d{1,2}\/\d{1,2}\/\d{4})/i;
+      for (const line of lines) {
+        const m = line.match(dateRegex);
+        if (m) {
+          const dayPart = m[1] ? m[1].replace(',', '').trim() + ', ' : '';
+          reportDate = `${dayPart}${m[2]}`;
+          break;
+        }
+      }
+
+      // 2. Blok Level Siaga
+      const levelSiaga = { ...STATION_LEVEL_SIAGA };
+      for (const line of lines) {
+        const clean = line.replace(/[*_]/g, '').trim();
+        const lm = clean.match(/^(Pos\s+Cileungsi|Pos\s+Cikeas|P2C|Bawah\s+Bendung\s+Bekasi|Bendung\s+Bekasi)\s*:\s*(.+)$/i);
+        if (lm) {
+          const keyRaw = lm[1].toLowerCase();
+          const val = lm[2].trim();
+          if (keyRaw.includes('cileungsi')) levelSiaga.cileungsi = val;
+          else if (keyRaw.includes('cikeas')) levelSiaga.cikeas = val;
+          else if (keyRaw.includes('p2c')) levelSiaga.p2c = val;
+          else if (keyRaw.includes('bekasi')) levelSiaga.bekasi = val;
+        }
+      }
+
+      // 3. Parse tiap bagian pos
+      const parsedStations = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+      const bnMap = {};
+      let activeKey = null;
+
+      for (const rawLine of lines) {
+        const clean = rawLine.replace(/[*_]/g, '').trim();
+        if (!clean) continue;
+
+        // Hentikan pembacaan saat masuk bagian keterangan
+        if (/^ket\s*:/i.test(clean) || /^rekening\s+donasi/i.test(clean)) {
+          activeKey = null;
+          continue;
+        }
+
+        // Deteksi header pos
+        if (/^hulu\s+cileungsi$/i.test(clean)) { activeKey = 'cileungsi'; continue; }
+        if (/^hulu\s+cikeas$/i.test(clean)) { activeKey = 'cikeas'; continue; }
+        if (/^pertemuan\s+cileungsi.*p2c/i.test(clean) || /^p2c$/i.test(clean)) { activeKey = 'p2c'; continue; }
+        if (/^(bawah\s+)?bendung\s+bekasi$/i.test(clean)) { activeKey = 'bekasi'; continue; }
+
+        if (!activeKey) continue;
+
+        // Deteksi BATAS NORMAL
+        const bnMatch = clean.match(/batas\s+normal\s+(\d{2,4})/i);
+        if (bnMatch) {
+          bnMap[activeKey] = parseInt(bnMatch[1], 10);
+          continue;
+        }
+
+        // Deteksi baris "Jam HH.MM tma VALUE (cuaca opsional)"
+        const jamMatch = clean.match(/^jam\s+(\d{1,2}[:.]\d{2})\s+tma\s+(\d{1,4})(?:\s*cm)?(?:\s*\(([^)]+)\))?/i);
+        if (jamMatch) {
+          const normTime = jamMatch[1].replace(':', '.').padStart(5, '0');
+          const value = parseInt(jamMatch[2], 10);
+          const weather = jamMatch[3] ? jamMatch[3].trim() : '-';
+          parsedStations[activeKey].push({ time: normTime, value, weather });
+        }
+      }
+
+      const totalCount =
+        parsedStations.cileungsi.length +
+        parsedStations.cikeas.length +
+        parsedStations.p2c.length +
+        parsedStations.bekasi.length;
+
+      if (totalCount === 0) {
+        return { ok: false, error: 'Tidak ditemukan data "Jam HH.MM tma VALUE". Pastikan format laporan WA KP2C sudah benar.' };
+      }
+
+      // 4. Gabungkan seluruh timestamp menjadi timeline terurut
+      const timeSet = new Set();
+      Object.values(parsedStations).forEach(list => list.forEach(item => timeSet.add(item.time)));
+      const times = Array.from(timeSet).sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
+
+      const series = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+      const weatherMap = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+      const rates = { cileungsi: [], cikeas: [], p2c: [], bekasi: [] };
+
+      ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+        const lookup = {};
+        parsedStations[k].forEach(it => { lookup[it.time] = it; });
+
+        let prevVal = null;
+        let prevMin = null;
+
+        times.forEach(t => {
+          const entry = lookup[t];
+          if (!entry) {
+            series[k].push(null);
+            weatherMap[k].push('-');
+            rates[k].push(null);
+          } else {
+            series[k].push(entry.value);
+            weatherMap[k].push(entry.weather || '-');
+            const curMin = timeToMinutes(t);
+            if (prevVal === null || prevMin === null || curMin === prevMin) {
+              rates[k].push(0);
+            } else {
+              const diffHours = (curMin - prevMin) / 60;
+              rates[k].push(diffHours > 0 ? Math.round((entry.value - prevVal) / diffHours) : 0);
+            }
+            prevVal = entry.value;
+            prevMin = curMin;
+          }
+        });
+      });
+
+      const latestTimeRaw = times[times.length - 1] || '20.00';
+      return {
+        ok: true,
+        reportDate,
+        updatedAt: `${latestTimeRaw} WIB`,
+        levelSiaga,
+        bnMap,
+        times,
+        series,
+        weatherMap,
+        rates,
+        counts: {
+          cileungsi: parsedStations.cileungsi.length,
+          cikeas: parsedStations.cikeas.length,
+          p2c: parsedStations.p2c.length,
+          bekasi: parsedStations.bekasi.length
+        }
+      };
+    }
+
+    function previewWaParsing() {
+      const raw = document.getElementById('waInputText')?.value || '';
+      const err = document.getElementById('waParseError');
+      const box = document.getElementById('waPreviewBox');
+      const btnApply = document.getElementById('btnApplyWa');
+
+      const res = parseKp2cWaMessage(raw);
+      if (!res.ok) {
+        lastParsedWaData = null;
+        if (err) { err.textContent = res.error; err.style.display = 'block'; }
+        if (box) box.classList.remove('show');
+        if (btnApply) btnApply.disabled = true;
+        return;
+      }
+
+      lastParsedWaData = res;
+      if (err) err.style.display = 'none';
+      if (btnApply) btnApply.disabled = false;
+
+      const cardsHtml = ['cileungsi', 'cikeas', 'p2c', 'bekasi'].map(k => {
+        const arr = res.series[k];
+        let latestVal = '-';
+        let latestTime = '-';
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (arr[i] !== null) {
+            latestVal = arr[i] + ' cm';
+            latestTime = res.times[i];
+            break;
+          }
+        }
+        const bnVal = res.bnMap[k] ?? STATION_CFG[k].bn;
+        return `<div class="wa-preview-item">
+          <strong>${STATION_CFG[k].label} (${res.counts[k]} jam)</strong>
+          <span>Terkini: <b>${latestVal}</b> (${latestTime})</span><br>
+          <span>BN: ${bnVal} cm • ${res.levelSiaga[k]}</span>
+        </div>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span><strong>📅 Tanggal:</strong> ${res.reportDate}</span>
+          <span><strong>🕒 Update Terakhir:</strong> ${res.updatedAt}</span>
+        </div>
+        <div class="wa-preview-grid">${cardsHtml}</div>
+      `;
+      box.classList.add('show');
+    }
+
+    function applyWaUpdate() {
+      if (!lastParsedWaData || !lastParsedWaData.ok) {
+        showToast('Silakan klik "Preview Hasil Parsing" terlebih dahulu.');
+        return;
+      }
+      const d = lastParsedWaData;
+      currentReportDate = d.reportDate;
+      currentUpdatedAt = d.updatedAt;
+      STATION_LEVEL_SIAGA = { ...STATION_LEVEL_SIAGA, ...d.levelSiaga };
+      CHART_TIMES = [...d.times];
+
+      ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+        if (typeof d.bnMap[k] === 'number' && !isNaN(d.bnMap[k])) {
+          STATION_CFG[k].bn = d.bnMap[k];
+        }
+        TMA_SERIES[k] = [...d.series[k]];
+        RATE_SERIES[k] = [...d.rates[k]];
+        STATION_WEATHER[k] = [...d.weatherMap[k]];
+      });
+
+      refreshEntireDashboard();
+      syncCurrentWebDataToShared();
+      closeWaModal();
+      showToast('Data WA berhasil diterapkan & disinkronkan ke Firebase!');
+    }
+
+    function refreshEntireDashboard() {
+      const latestMap = {
+        cileungsi: getLatestEntry('cileungsi'),
+        cikeas: getLatestEntry('cikeas'),
+        p2c: getLatestEntry('p2c'),
+        bekasi: getLatestEntry('bekasi')
+      };
+
+      // 1. Header subtitle
+      const brandSub = document.querySelector('.brand-sub');
+      if (brandSub) {
+        brandSub.textContent = `Komunitas Peduli Sungai Cileungsi Cikeas • ${currentReportDate} | Update terakhir: ${currentUpdatedAt}`;
+      }
+
+      // 2. Ticker bar
+      const tickerText = document.querySelector('.ticker-text');
+      if (tickerText) {
+        const w = latestMap.bekasi.weather !== '-' ? latestMap.bekasi.weather : (latestMap.cileungsi.weather !== '-' ? latestMap.cileungsi.weather : 'Berawan / Mendung');
+        tickerText.textContent =
+          `Hulu Cileungsi: ${latestMap.cileungsi.value ?? '-'} cm (${latestMap.cileungsi.time}) • ` +
+          `Hulu Cikeas: ${latestMap.cikeas.value ?? '-'} cm (${latestMap.cikeas.time}) • ` +
+          `P2C: ${latestMap.p2c.value ?? '-'} cm (${latestMap.p2c.time}) • ` +
+          `Bendung Bekasi: ${latestMap.bekasi.value ?? '-'} cm (${latestMap.bekasi.time}) • ` +
+          `Cuaca Lokal: ${w} • Status Bekasi: ${STATION_LEVEL_SIAGA.bekasi || 'Normal'}`;
+      }
+
+      // 3. Kartu 4 Stasiun KPI
+      const cards = document.querySelectorAll('.stations-grid .station-card');
+      const order = ['cileungsi', 'cikeas', 'p2c', 'bekasi'];
+      cards.forEach((card, idx) => {
+        const k = order[idx];
+        const info = latestMap[k];
+        const bn = STATION_CFG[k].bn;
+        const val = info.value ?? 0;
+        const diff = val - bn;
+        const pct = bn > 0 ? ((diff / bn) * 100).toFixed(1) : '0.0';
+        const arrow = info.rate > 0 ? '↑' : (info.rate < 0 ? '↓' : '→');
+        const trendLabel = info.rate > 0 ? 'Naik' : (info.rate < 0 ? 'Turun' : 'Stabil');
+        const pillText = diff >= 0 ? `${STATION_LEVEL_SIAGA[k] || 'Siaga'} (> BN)` : `${STATION_LEVEL_SIAGA[k] || 'Aman'} (< BN)`;
+
+        const pillEl = card.querySelector('.st-pill');
+        const prevEl = card.querySelector('.st-prev');
+        const valEl = card.querySelector('.st-value');
+        const metaTime = card.querySelector('.st-meta span:first-child');
+        const weatherEl = card.querySelector('.weather-pill');
+        const rows = card.querySelectorAll('.st-row strong');
+
+        if (pillEl) pillEl.textContent = pillText;
+        if (prevEl) prevEl.textContent = info.prevValue !== null ? `Sebelumnya: ${info.prevValue} cm (${info.prevTime})` : 'Sebelumnya: -';
+        if (valEl) valEl.textContent = info.value !== null ? `${info.value} cm ${arrow}` : '-';
+        if (metaTime) metaTime.textContent = `🕒 ${info.time} WIB`;
+        if (weatherEl) weatherEl.textContent = info.weather || '-';
+        if (rows[0]) rows[0].textContent = `Laju: ${Math.abs(info.rate)} cm/jam (${trendLabel})`;
+        if (rows[1]) rows[1].textContent = `${bn} cm`;
+        if (rows[2]) rows[2].textContent = `${diff >= 0 ? '+' : ''}${diff} cm (${diff >= 0 ? '+' : ''}${pct}%)`;
+        if (rows[3]) rows[3].textContent = info.peakVal !== null ? `${info.peakVal} cm (${info.peakTime})` : '-';
+      });
+
+      // 4. Kartu Laju (Velocity cards)
+      const velGrid = document.getElementById('velocityCards');
+      if (velGrid) {
+        velGrid.innerHTML = order.map(k => {
+          const r = latestMap[k].rate || 0;
+          const cls = r < 0 ? 'is-down' : (r > 0 ? 'is-up' : '');
+          const vCls = r < 0 ? 'vel-down' : (r > 0 ? 'vel-up' : '');
+          const sign = r > 0 ? '+' : '';
+          const status = r < 0 ? 'Turun' : (r > 0 ? 'Naik' : 'Stabil');
+          return `<div class="vel-card ${cls}">
+            <div class="vel-name">${STATION_CFG[k].label}</div>
+            <div class="vel-val ${vCls}">${sign}${r} cm/jam</div>
+            <div class="vel-status">Status: ${status}</div>
+          </div>`;
+        }).join('');
+      }
+
+      // 5. Aliran Sungai & Meta Grid
+      const flowNodes = document.querySelectorAll('.flow-bar .flow-node span');
+      if (flowNodes[0]) flowNodes[0].textContent = `${latestMap.cileungsi.value ?? '-'} cm`;
+      if (flowNodes[1]) flowNodes[1].textContent = `${latestMap.cikeas.value ?? '-'} cm`;
+      if (flowNodes[2]) flowNodes[2].textContent = `${latestMap.p2c.value ?? '-'} cm`;
+      if (flowNodes[3]) flowNodes[3].textContent = `${latestMap.bekasi.value ?? '-'} cm`;
+
+      const flowMeta = document.querySelectorAll('.flow-meta-grid .flow-meta-item');
+      if (flowMeta[4]) flowMeta[4].innerHTML = `<strong>Status Hulu:</strong> Cileungsi ${latestMap.cileungsi.value ?? '-'}/BN ${STATION_CFG.cileungsi.bn} • Cikeas ${latestMap.cikeas.value ?? '-'}/BN ${STATION_CFG.cikeas.bn}`;
+      if (flowMeta[5]) flowMeta[5].innerHTML = `<strong>Status Hilir:</strong> P2C ${latestMap.p2c.value ?? '-'}/BN ${STATION_CFG.p2c.bn} • Bendung Bekasi ${latestMap.bekasi.value ?? '-'}/BN ${STATION_CFG.bekasi.bn}`;
+
+      // 6. Tabel Riwayat TMA (Default: Bawah Bendung Bekasi, urut terbaru di atas)
+      const tbody = document.querySelector('#historyTable tbody');
+      const histDesc = document.querySelector('[data-mtab="history"] .section-desc');
+      if (tbody) {
+        const rows = [];
+        for (let i = CHART_TIMES.length - 1; i >= 0; i--) {
+          const val = TMA_SERIES.bekasi[i];
+          if (val === null || val === undefined) continue;
+          const diff = val - STATION_CFG.bekasi.bn;
+          const rate = RATE_SERIES.bekasi[i] || 0;
+          const weather = STATION_WEATHER.bekasi[i] || '-';
+          const rateHtml = rate < 0
+            ? `<td class="trend-down">↓ ${rate} cm/j</td>`
+            : (rate > 0 ? `<td class="trend-up">↑ +${rate} cm/j</td>` : `<td>- Stabil</td>`);
+          const diffCls = diff > 0 ? 'pos-over' : '';
+          rows.push(`<tr><td><strong>${CHART_TIMES[i]}</strong></td><td><strong>${val} cm</strong></td><td class="${diffCls}">${diff >= 0 ? '+' : ''}${diff} cm</td>${rateHtml}<td>${weather}</td></tr>`);
+        }
+        tbody.innerHTML = rows.join('');
+        if (histDesc) histDesc.textContent = `Menampilkan ${rows.length} catatan • Bawah Bendung Bekasi`;
+        filterTable();
+      }
+
+      // 7. News Cards snippet
+      const newsP = document.querySelectorAll('.news-grid .news-card p');
+      if (newsP[0]) newsP[0].textContent = `P2C saat ini ${latestMap.p2c.value ?? '-'} cm (${latestMap.p2c.time}) • Bendung Bekasi ${latestMap.bekasi.value ?? '-'} cm (${latestMap.bekasi.time}). Cek laporan langsung di lapangan.`;
+      if (newsP[1]) newsP[1].textContent = `Hulu Cileungsi ${latestMap.cileungsi.value ?? '-'} cm (${latestMap.cileungsi.time}) • Hulu Cikeas ${latestMap.cikeas.value ?? '-'} cm (${latestMap.cikeas.time}). Verifikasi berita kiriman air.`;
+
+      // 8. Sinkronkan entri hari ini di arsip grafik Pola & Siklus ke BN
+      if (Array.isArray(DAILY_ARCHIVE) && DAILY_ARCHIVE.length) {
+        const lastIdx = DAILY_ARCHIVE.length - 1;
+        DAILY_ARCHIVE[lastIdx] = {
+          ...DAILY_ARCHIVE[lastIdx],
+          times: [...CHART_TIMES],
+          series: {
+            cileungsi: [...TMA_SERIES.cileungsi],
+            cikeas: [...TMA_SERIES.cikeas],
+            p2c: [...TMA_SERIES.p2c],
+            bekasi: [...TMA_SERIES.bekasi]
+          }
+        };
+      }
+
+      renderTmaMainChart();
+      renderTmaRateChart();
+    }
+
     let tmaTab = 'actual';
     let tmaFilter = 'all';
     let rateMode = 'abs';
     let rateFilter = 'all';
     let tmaChartInstance = null;
     let rateChartInstance = null;
+
+    // === DATA & LOGIKA TAB BARU: POLA & SIKLUS KE BN ===
+    const ARCHIVE_STORAGE_KEY = 'kp2c_publik_v1_daily_archive';
+    let cycleMode = 'date'; // 'date' | 'range' | 'cycle'
+    let cycleSelectedDate = '19/12/2026';
+    let cycleSelectedRange = 'all'; // '2d' | '3d' | 'all'
+    let cycleSelectedId = 'all';
+
+    // Data historis contoh simulasi (16–18 Des) + data aktual hari ini (19 Des)
+    let DAILY_ARCHIVE = [
+      {
+        date: '16/12/2026',
+        label: 'Rab, 16/12/2026 (Simulasi)',
+        isSample: true,
+        times: ['00.00', '03.00', '06.00', '09.00', '12.00', '15.00', '18.00', '21.00'],
+        series: {
+          cileungsi: [80, 95, 120, 145, 130, 105, 85, 75],
+          cikeas:    [130, 150, 210, 240, 220, 185, 160, 145],
+          p2c:       [220, 260, 360, 420, 390, 330, 270, 240],
+          bekasi:    [210, 270, 380, 460, 410, 320, 240, 220]
+        }
+      },
+      {
+        date: '17/12/2026',
+        label: 'Kam, 17/12/2026 (Simulasi)',
+        isSample: true,
+        times: ['00.00', '03.00', '06.00', '09.00', '12.00', '15.00', '18.00', '21.00'],
+        series: {
+          cileungsi: [75, 85, 95, 110, 95, 85, 80, 75],
+          cikeas:    [140, 160, 185, 210, 195, 170, 155, 145],
+          p2c:       [235, 270, 310, 345, 320, 280, 250, 230],
+          bekasi:    [225, 280, 340, 390, 355, 290, 245, 230]
+        }
+      },
+      {
+        date: '18/12/2026',
+        label: 'Jum, 18/12/2026 (Simulasi)',
+        isSample: true,
+        times: ['00.00', '03.00', '06.00', '09.00', '12.00', '15.00', '18.00', '21.00'],
+        series: {
+          cileungsi: [80, 90, 110, 130, 120, 100, 95, 100],
+          cikeas:    [150, 180, 230, 280, 260, 220, 250, 340],
+          p2c:       [240, 300, 390, 460, 420, 370, 450, 600],
+          bekasi:    [240, 310, 410, 490, 440, 390, 510, 680]
+        }
+      },
+      {
+        date: '19/12/2026',
+        label: 'Sab, 19/12/2026 (Aktual)',
+        isSample: false,
+        times: [...CHART_TIMES],
+        series: {
+          cileungsi: [...TMA_SERIES.cileungsi],
+          cikeas:    [...TMA_SERIES.cikeas],
+          p2c:       [...TMA_SERIES.p2c],
+          bekasi:    [...TMA_SERIES.bekasi]
+        }
+      }
+    ];
+
+    // Muat arsip lokal jika ada
+    try {
+      const savedArc = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || 'null');
+      if (Array.isArray(savedArc) && savedArc.length) {
+        savedArc.forEach(item => {
+          const idx = DAILY_ARCHIVE.findIndex(d => d.date === item.date);
+          if (idx >= 0) DAILY_ARCHIVE[idx] = item;
+          else DAILY_ARCHIVE.push(item);
+        });
+      }
+    } catch (e) {}
+
+    function parseTimeToHours(t) {
+      if (!t || typeof t !== 'string') return 0;
+      const parts = t.replace(':', '.').split('.');
+      const h = parseInt(parts[0], 10) || 0;
+      const m = parseInt(parts[1], 10) || 0;
+      return h + (m / 60);
+    }
+
+    function detectCycles(points, bn, stationKey, dateStr) {
+      const cycles = [];
+      let active = null;
+      const valid = points.filter(p => p.val !== null && p.val !== undefined && !isNaN(p.val));
+      valid.forEach((p, idx) => {
+        if (p.val >= bn) {
+          if (!active) {
+            active = {
+              id: `${stationKey}_${dateStr}_${cycles.length + 1}`,
+              date: dateStr,
+              station: stationKey,
+              startTime: p.time,
+              startHour: parseTimeToHours(p.time),
+              peakVal: p.val,
+              peakTime: p.time,
+              endTime: null,
+              endHour: null,
+              returned: false,
+              points: [p]
+            };
+          } else {
+            active.points.push(p);
+            if (p.val > active.peakVal) {
+              active.peakVal = p.val;
+              active.peakTime = p.time;
+            }
+          }
+        } else if (active) {
+          active.endTime = p.time;
+          active.endHour = parseTimeToHours(p.time);
+          active.returned = true;
+          active.points.push(p);
+          const dur = active.endHour >= active.startHour
+            ? (active.endHour - active.startHour)
+            : (24 - active.startHour + active.endHour);
+          active.durationHours = Number(dur.toFixed(1));
+          cycles.push(active);
+          active = null;
+        }
+      });
+      if (active) {
+        const lastP = valid[valid.length - 1];
+        const endH = lastP ? parseTimeToHours(lastP.time) : active.startHour;
+        const dur = endH >= active.startHour ? (endH - active.startHour) : (24 - active.startHour + endH);
+        active.durationHours = Number(dur.toFixed(1));
+        cycles.push(active);
+      }
+      return cycles;
+    }
+
+    function getFilteredDays() {
+      if (cycleMode === 'date') {
+        const found = DAILY_ARCHIVE.find(d => d.date === cycleSelectedDate);
+        return found ? [found] : [DAILY_ARCHIVE[DAILY_ARCHIVE.length - 1]];
+      }
+      if (cycleMode === 'range') {
+        if (cycleSelectedRange === '2d') return DAILY_ARCHIVE.slice(-2);
+        if (cycleSelectedRange === '3d') return DAILY_ARCHIVE.slice(-3);
+      }
+      return DAILY_ARCHIVE;
+    }
+
+    function getAllCyclesForCurrentFilter() {
+      const days = DAILY_ARCHIVE;
+      const keys = tmaFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [tmaFilter];
+      const all = [];
+      days.forEach(d => {
+        keys.forEach(k => {
+          const pts = d.times.map((t, i) => ({ time: t, val: d.series[k][i] }));
+          all.push(...detectCycles(pts, STATION_CFG[k].bn, k, d.date));
+        });
+      });
+      return all;
+    }
+
+    function populateCycleSubControls() {
+      const label = document.getElementById('cycleSubLabel');
+      const sel = document.getElementById('cycleSubSelect');
+      if (!label || !sel) return;
+      sel.innerHTML = '';
+
+      if (cycleMode === 'date') {
+        label.textContent = 'Pilih Tanggal:';
+        DAILY_ARCHIVE.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.date;
+          opt.textContent = d.label;
+          if (d.date === cycleSelectedDate) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      } else if (cycleMode === 'range') {
+        label.textContent = 'Rentang:';
+        [
+          { v: '2d', t: '2 Hari Terakhir (18–19 Des)' },
+          { v: '3d', t: '3 Hari Terakhir (17–19 Des)' },
+          { v: 'all', t: 'Semua Tanggal (' + DAILY_ARCHIVE.length + ' hari)' }
+        ].forEach(o => {
+          const opt = document.createElement('option');
+          opt.value = o.v;
+          opt.textContent = o.t;
+          if (o.v === cycleSelectedRange) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      } else {
+        label.textContent = 'Pilih Siklus:';
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'Semua Siklus Terdeteksi';
+        sel.appendChild(allOpt);
+        const list = getAllCyclesForCurrentFilter();
+        list.forEach((c, idx) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `Siklus #${idx + 1}: ${STATION_CFG[c.station].label} (${c.date}) • Puncak ${c.peakVal} cm`;
+          if (c.id === cycleSelectedId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    function setCycleMode(mode) {
+      cycleMode = mode;
+      cycleSelectedId = 'all';
+      updatePillActive('cycleModeGroup', 'data-cmode', mode);
+      populateCycleSubControls();
+      renderTmaMainChart();
+    }
+
+    function setCycleSubValue(val) {
+      if (cycleMode === 'date') cycleSelectedDate = val;
+      else if (cycleMode === 'range') cycleSelectedRange = val;
+      else cycleSelectedId = val;
+      renderTmaMainChart();
+    }
+
+    function archiveTodaySnapshot() {
+      if (localStorage.getItem('kp2c_admin_logged_in') !== '1') {
+        showToast('Akses ditolak: Simpan catatan harian ke arsip hanya untuk Admin.');
+        return;
+      }
+      const todayStr = '19/12/2026';
+      const snap = {
+        date: todayStr,
+        label: 'Sab, 19/12/2026 (Aktual Tersimpan)',
+        isSample: false,
+        times: [...CHART_TIMES],
+        series: {
+          cileungsi: [...TMA_SERIES.cileungsi],
+          cikeas:    [...TMA_SERIES.cikeas],
+          p2c:       [...TMA_SERIES.p2c],
+          bekasi:    [...TMA_SERIES.bekasi]
+        }
+      };
+      const idx = DAILY_ARCHIVE.findIndex(d => d.date === todayStr);
+      if (idx >= 0) DAILY_ARCHIVE[idx] = snap;
+      else DAILY_ARCHIVE.push(snap);
+
+      try {
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(DAILY_ARCHIVE));
+      } catch (e) {}
+      if (db) {
+        db.collection('kp2c_publik').doc('archive').set({ days: DAILY_ARCHIVE }, { merge: true }).catch(() => {});
+      }
+      populateCycleSubControls();
+      showToast('Catatan hari ini (' + todayStr + ') berhasil disimpan ke arsip!');
+    }
+
+    function renderCycleSummary(cycles) {
+      const body = document.getElementById('cycleSummaryBody');
+      const kCount = document.getElementById('ckpiCount');
+      const kPeak = document.getElementById('ckpiPeak');
+      const kAvgDur = document.getElementById('ckpiAvgDur');
+      const kActive = document.getElementById('ckpiActive');
+      if (!body) return;
+
+      if (!cycles.length) {
+        kCount.textContent = '0';
+        kPeak.textContent = '-';
+        kAvgDur.textContent = '-';
+        kActive.textContent = '0';
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">Tidak ada siklus ≥ BN terdeteksi pada filter ini.</td></tr>';
+        return;
+      }
+
+      const maxCycle = cycles.reduce((a, b) => (b.peakVal > a.peakVal ? b : a), cycles[0]);
+      const returnedList = cycles.filter(c => c.returned);
+      const activeStations = new Set(cycles.filter(c => !c.returned).map(c => c.station));
+      const avgDur = returnedList.length
+        ? (returnedList.reduce((sum, c) => sum + c.durationHours, 0) / returnedList.length).toFixed(1) + ' jam'
+        : 'Belum ada';
+
+      kCount.textContent = String(cycles.length);
+      kPeak.textContent = `${maxCycle.peakVal} cm (${STATION_CFG[maxCycle.station].label})`;
+      kAvgDur.textContent = avgDur;
+      kActive.textContent = String(activeStations.size);
+
+      body.innerHTML = cycles.map((c, i) => {
+        const bn = STATION_CFG[c.station].bn;
+        const diff = c.peakVal - bn;
+        const badge = c.returned
+          ? '<span class="cycle-badge cycle-badge-ok">Kembali ke BN</span>'
+          : '<span class="cycle-badge cycle-badge-active">Masih &gt; BN</span>';
+        return `<tr>
+          <td><strong>${c.date}</strong><div style="font-size:0.72rem;color:#64748b;">Siklus #${i + 1}</div></td>
+          <td><strong>${STATION_CFG[c.station].label}</strong><div style="font-size:0.72rem;color:#64748b;">BN ${bn} cm</div></td>
+          <td>${c.startTime} WIB</td>
+          <td><strong>${c.peakVal} cm</strong> <span style="color:#64748b;">(${c.peakTime})</span></td>
+          <td>${c.returned ? c.endTime + ' WIB' : '<span style="color:#c2410c;font-weight:600;">Belum kembali</span>'}</td>
+          <td>${c.durationHours} jam</td>
+          <td class="pos-over">+${diff} cm</td>
+          <td>${badge}</td>
+        </tr>`;
+      }).join('');
+    }
 
     function updatePillActive(groupId, attr, val) {
       document.querySelectorAll('#' + groupId + ' .pill').forEach(btn => {
@@ -1103,6 +2349,22 @@
     function switchTmaTab(tab) {
       tmaTab = tab;
       updatePillActive('tmaTabGroup', 'data-tab', tab);
+      const isCycle = tab === 'cycle';
+      const ctrl = document.getElementById('cycleControls');
+      const sum = document.getElementById('cycleSummarySection');
+      if (ctrl) ctrl.classList.toggle('show', isCycle);
+      if (sum) sum.classList.toggle('show', isCycle);
+      if (isCycle) populateCycleSubControls();
+      renderTmaMainChart();
+    }
+
+    function setTmaFilter(filter) {
+      tmaFilter = filter;
+      updatePillActive('tmaFilterGroup', 'data-filter', filter);
+      if (tmaTab === 'cycle') {
+        cycleSelectedId = 'all';
+        populateCycleSubControls();
+      }
       renderTmaMainChart();
     }
 
@@ -1210,6 +2472,114 @@
             borderWidth: 2.5
           });
         }
+      } else if (tmaTab === 'cycle') {
+        const keys = tmaFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [tmaFilter];
+        let cyclesToShow = [];
+
+        if (cycleMode === 'cycle') {
+          const allCycles = getAllCyclesForCurrentFilter();
+          cyclesToShow = cycleSelectedId === 'all'
+            ? allCycles
+            : allCycles.filter(c => c.id === cycleSelectedId);
+
+          if (cycleSelectedId !== 'all' && cyclesToShow.length === 1) {
+            const c = cyclesToShow[0];
+            labels = c.points.map(p => p.time);
+            datasets.push({
+              label: `${STATION_CFG[c.station].label} (${c.date})`,
+              data: c.points.map(p => p.val),
+              borderColor: STATION_CFG[c.station].color,
+              backgroundColor: STATION_CFG[c.station].color,
+              borderWidth: 2.6,
+              tension: 0.35,
+              pointRadius: 4
+            });
+            datasets.push({
+              label: `Batas Normal (${STATION_CFG[c.station].bn} cm)`,
+              data: labels.map(() => STATION_CFG[c.station].bn),
+              borderColor: '#059669',
+              borderDash: [5, 4],
+              borderWidth: 1.8,
+              pointRadius: 0
+            });
+          } else {
+            // Tampilkan gabungan rentang tanggal saat "Semua Siklus"
+            labels = [];
+            const seriesMap = {};
+            keys.forEach(k => seriesMap[k] = []);
+            DAILY_ARCHIVE.forEach(d => {
+              const shortDate = d.date.slice(0, 5);
+              d.times.forEach((t, i) => {
+                labels.push(`${shortDate} ${t}`);
+                keys.forEach(k => seriesMap[k].push(d.series[k][i]));
+              });
+            });
+            keys.forEach(k => {
+              datasets.push({
+                label: STATION_CFG[k].label,
+                data: seriesMap[k],
+                borderColor: STATION_CFG[k].color,
+                backgroundColor: STATION_CFG[k].color,
+                borderWidth: 2.1,
+                tension: 0.35,
+                spanGaps: true,
+                pointRadius: 2
+              });
+            });
+            if (tmaFilter !== 'all') {
+              const bn = STATION_CFG[tmaFilter].bn;
+              datasets.push({
+                label: `Batas Normal (${bn} cm)`,
+                data: labels.map(() => bn),
+                borderColor: '#059669',
+                borderDash: [5, 4],
+                borderWidth: 1.8,
+                pointRadius: 0
+              });
+            }
+          }
+        } else {
+          // Mode Per Tanggal atau Rentang Tanggal
+          const days = getFilteredDays();
+          labels = [];
+          const seriesMap = {};
+          keys.forEach(k => seriesMap[k] = []);
+          days.forEach(d => {
+            const shortDate = d.date.slice(0, 5);
+            d.times.forEach((t, i) => {
+              labels.push(days.length > 1 ? `${shortDate} ${t}` : t);
+              keys.forEach(k => seriesMap[k].push(d.series[k][i]));
+            });
+            keys.forEach(k => {
+              const pts = d.times.map((t, i) => ({ time: t, val: d.series[k][i] }));
+              cyclesToShow.push(...detectCycles(pts, STATION_CFG[k].bn, k, d.date));
+            });
+          });
+          keys.forEach(k => {
+            datasets.push({
+              label: STATION_CFG[k].label,
+              data: seriesMap[k],
+              borderColor: STATION_CFG[k].color,
+              backgroundColor: STATION_CFG[k].color,
+              borderWidth: 2.2,
+              tension: 0.35,
+              spanGaps: true,
+              pointRadius: days.length > 1 ? 2 : 3
+            });
+          });
+          const bnKey = tmaFilter !== 'all' ? tmaFilter : 'bekasi';
+          const bnVal = STATION_CFG[bnKey].bn;
+          datasets.push({
+            label: `Batas Normal ${STATION_CFG[bnKey].label} (${bnVal} cm)`,
+            data: labels.map(() => bnVal),
+            borderColor: '#059669',
+            borderDash: [5, 4],
+            borderWidth: 1.6,
+            pointRadius: 0
+          });
+        }
+
+        renderCycleSummary(cyclesToShow);
       }
 
       tmaChartInstance = new Chart(ctx.getContext('2d'), {
@@ -1270,9 +2640,45 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncCurrentWebDataToShared();
       renderTmaMainChart();
       renderTmaRateChart();
     });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SHARED_STORAGE_KEY) {
+        showToast('Sinkronisasi data KP2C Publik aktif.');
+      }
+    });
+
+    // === TOGGLE MODE WEB <-> MOBILE v1.0 (IN-PLACE) ===
+    function toggleMobileView() {
+      const isMobile = document.body.classList.toggle('mobile-mode');
+      const btn = document.getElementById('btnToggleView');
+      if (btn) btn.textContent = isMobile ? '💻 Versi Web' : '📱 Versi Mobile v1.0';
+      if (isMobile) {
+        switchMobileTab('home');
+        showToast('Beralih ke tampilan Mobile v1.0');
+      } else {
+        document.querySelectorAll('main .m-tab-item').forEach(el => el.classList.add('m-active'));
+        setTimeout(() => { renderTmaMainChart(); renderTmaRateChart(); }, 60);
+        showToast('Beralih ke tampilan Web');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchMobileTab(tab) {
+      document.querySelectorAll('.m-nav-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mnav') === tab);
+      });
+      document.querySelectorAll('main .m-tab-item').forEach(el => {
+        el.classList.toggle('m-active', el.getAttribute('data-mtab') === tab);
+      });
+      if (tab === 'chart') {
+        setTimeout(() => { renderTmaMainChart(); renderTmaRateChart(); }, 60);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   </script>
 </body>
 </html>
