@@ -965,7 +965,7 @@
               <span class="badge badge-version">v.1.1</span>
               <span class="badge badge-saved">✓ Versi KP2C Publik v.1.1 Tersimpan</span>
               <span class="badge badge-cloud">☁️ Cloud Sync Aktif</span>
-              <span class="badge badge-warn">⚠ Data Lama (11j)</span>
+              <span class="badge badge-warn" id="dataAgeBadge">⚠ Memeriksa Data...</span>
               <span class="badge badge-admin" id="adminBadge">🔐 Admin: mahago</span>
             </div>
             <div class="brand-sub">
@@ -3395,6 +3395,46 @@ Jam 07.00 tma 80 (mendung tipis)
       });
     }
 
+    function updateDataAgeBadge() {
+      const badge = document.getElementById('dataAgeBadge');
+      if (!badge) return;
+      const dateMatch = String(currentReportDate || '').match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
+      const timeMatch = String(currentUpdatedAt || '').match(/(\d{1,2}[:.]\d{2})/);
+      if (!dateMatch || !timeMatch) {
+        badge.className = 'badge badge-warn';
+        badge.textContent = '⚠ Waktu Data Tidak Diketahui';
+        return;
+      }
+      const dataMs = parseDateTimeMs(dateMatch[1], timeMatch[1]);
+      if (dataMs === null) return;
+      const diffMs = Date.now() - dataMs;
+      if (diffMs < 0) {
+        badge.className = 'badge badge-saved';
+        badge.textContent = '✓ Data Terkini';
+        return;
+      }
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      const ageLabel = hours >= 24
+        ? `${Math.floor(hours / 24)}h ${hours % 24}j`
+        : (hours > 0 ? `${hours}j ${minutes > 0 ? minutes + 'm' : ''}`.trim() : `${Math.max(1, minutes)}m`);
+
+      if (hours < 2) {
+        badge.className = 'badge badge-saved';
+        badge.textContent = `✓ Data Terkini (${ageLabel} lalu)`;
+      } else if (hours < 6) {
+        badge.className = 'badge badge-warn';
+        badge.textContent = `⚠ Update ${ageLabel} lalu`;
+      } else if (hours < 12) {
+        badge.className = 'badge badge-warn';
+        badge.textContent = `⚠ Data Lama (${hours}j)`;
+      } else {
+        badge.className = 'badge badge-warn';
+        badge.textContent = `⚠ Data Terakhir ${timeMatch[1].replace(':', '.')} WIB • Belum Ada Data Update`;
+      }
+    }
+
     function refreshEntireDashboard() {
       const activeKeys = getActiveStationKeys();
       const latestMap = {};
@@ -3406,6 +3446,7 @@ Jam 07.00 tma 80 (mendung tipis)
       if (brandSub) {
         brandSub.textContent = `Komunitas Peduli Sungai Cileungsi Cikeas • ${currentReportDate} | Update terakhir: ${currentUpdatedAt}`;
       }
+      updateDataAgeBadge();
 
       const tickerEl = document.getElementById('tickerMarquee');
       if (tickerEl) {
@@ -3826,6 +3867,7 @@ Jam 07.00 tma 80 (mendung tipis)
       const now = new Date();
       el.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/:/g, '.') + ' WIB';
       updateFlowCountdowns();
+      updateDataAgeBadge();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
