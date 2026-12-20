@@ -951,7 +951,7 @@
     body.mobile-mode footer { justify-content: center; text-align: center; padding: 0 12px; }
   </style>
 </head>
-<body class="mobile-mode">
+<body>
 
   <!-- Header (ikut terscroll, tidak fixed/sticky) -->
   <header class="top-header">
@@ -977,7 +977,7 @@
           </div>
         </div>
         <div class="header-actions">
-          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">💻 Versi Web</button>
+          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">📱 Versi Mobile v1.0</button>
           <button class="btn btn-dark" type="button" id="btnAlarmToggle" onclick="toggleAlarmSiaga()">🔇 Aktifkan Alarm Siaga</button>
           <button class="btn btn-amber" type="button" id="btnAlarmTest" onclick="testAlarmSiaga()">🔊 Uji</button>
           <button class="btn btn-green" type="button" onclick="copySummary()">💬 Salin Ringkasan WA</button>
@@ -1841,6 +1841,60 @@ Jam 07.00 tma 80 (mendung tipis)
           sosLogs: adminSosLogs,
           updatedAtIso: new Date().toISOString()
         }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function loadSharedDataFromLocal() {
+      try {
+        const raw = localStorage.getItem(SHARED_STORAGE_KEY);
+        if (!raw) return false;
+        const localData = JSON.parse(raw);
+        if (!localData || typeof localData !== 'object') return false;
+
+        if (Array.isArray(localData.activeStations)) {
+          const merged = new Set([...ACTIVE_STATIONS, ...localData.activeStations.filter(k => STATION_CFG[k])]);
+          ACTIVE_STATIONS = STATION_ORDER.filter(k => merged.has(k));
+          saveActiveStations();
+        }
+        if (Array.isArray(localData.times) && localData.times.length) {
+          CHART_TIMES = localData.times;
+        }
+        if (localData.series) {
+          STATION_ORDER.forEach(k => {
+            if (Array.isArray(localData.series[k])) TMA_SERIES[k] = localData.series[k];
+          });
+          activateStationsFromSeries(localData.series);
+        }
+        if (localData.rates) {
+          STATION_ORDER.forEach(k => {
+            if (Array.isArray(localData.rates[k])) RATE_SERIES[k] = localData.rates[k];
+          });
+        }
+        if (localData.bn) {
+          STATION_ORDER.forEach(k => {
+            if (typeof localData.bn[k] === 'number' && !isNaN(localData.bn[k])) {
+              STATION_CFG[k].bn = localData.bn[k];
+            }
+          });
+        }
+        if (localData.weather) STATION_WEATHER = { ...STATION_WEATHER, ...localData.weather };
+        if (localData.levelSiaga) STATION_LEVEL_SIAGA = { ...STATION_LEVEL_SIAGA, ...localData.levelSiaga };
+        if (localData.reportDate) {
+          currentReportDate = localData.reportDate;
+          const dateMatch = String(localData.reportDate).match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
+          if (dateMatch) {
+            const latestKey = dateMatch[1];
+            cycleSelectedDate = latestKey;
+            cycleRangeEnd = latestKey;
+            rateSelectedDate = latestKey;
+            rateRangeEnd = latestKey;
+            historySelectedDate = latestKey;
+          }
+        }
+        if (localData.updatedAt) currentUpdatedAt = localData.updatedAt;
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
@@ -3872,8 +3926,8 @@ Jam 07.00 tma 80 (mendung tipis)
 
     window.addEventListener('DOMContentLoaded', () => {
       updateAdminUI();
+      loadSharedDataFromLocal();
       refreshEntireDashboard();
-      syncCurrentWebDataToShared();
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
       if (document.body.classList.contains('mobile-mode')) {
