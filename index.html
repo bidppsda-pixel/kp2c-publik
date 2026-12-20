@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Pantauan TMA — KP2C Publik v.1.1</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Firebase SDK (Compat CDN agar jalan langsung di 1 file HTML / GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-header: #0f172a;
+      --bg-header-dark: #020617;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --teal-start: #0f766e;
+      --teal-end: #14b8a6;
+      --emerald-start: #047857;
+      --emerald-end: #10b981;
+      --orange-start: #c2410c;
+      --orange-end: #f97316;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    .top-header {
+      background: linear-gradient(135deg, var(--bg-header-dark) 0%, var(--bg-header) 100%);
+      color: #f8fafc;
+      padding: 16px 24px 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge-version { background: #1e293b; color: #93c5fd; border: 1px solid #334155; }
+    .badge-saved { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-cloud { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+    .btn-amber { background: #d97706; color: #ffffff; }
+    .btn-green { background: #059669; color: #ffffff; }
+    .btn-blue { background: #2563eb; color: #ffffff; }
+    .btn-red { background: #dc2626; color: #ffffff; }
+
+    /* Ticker */
+    .ticker-bar {
+      background: #020617;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      padding: 8px 24px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .ticker-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ticker-label {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .ticker-text {
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .ticker-clock {
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .section-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Emergency numbers */
+    .emergency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .emergency-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s;
+    }
+    .emergency-item:hover { border-color: #94a3b8; }
+    .em-icon { font-size: 1.35rem; }
+    .em-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.03em; }
+    .em-num { font-size: 1.25rem; font-weight: 800; color: var(--text-main); }
+
+    /* Station KPI Cards */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .station-card {
+      border-radius: 16px;
+      padding: 18px;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .station-teal { background: linear-gradient(145deg, #0d9488 0%, #0f766e 100%); }
+    .station-emerald { background: linear-gradient(145deg, #10b981 0%, #047857 100%); }
+    .station-orange { background: linear-gradient(145deg, #f97316 0%, #c2410c 100%); }
+
+    .st-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .st-name { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.05em; }
+    .st-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .st-prev { font-size: 0.76rem; opacity: 0.9; }
+    .st-value {
+      font-size: 2.25rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .st-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+    .weather-pill {
+      background: rgba(245, 158, 11, 0.9);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .st-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      margin: 2px 0;
+    }
+    .st-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+    .st-row span:first-child { opacity: 0.88; }
+    .st-row strong { font-weight: 700; }
+
+    /* Pills / Tabs */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* Chart */
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    svg.tma-chart {
+      width: 100%;
+      min-width: 680px;
+      height: 280px;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 12px;
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    /* Velocity Grid */
+    .velocity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .vel-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+    }
+    .vel-card.is-down {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+    .vel-card.is-up {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      margin-top: 12px;
+    }
+    .vel-name { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .vel-val { font-size: 1.3rem; font-weight: 800; margin: 4px 0; }
+    .vel-down { color: #059669; }
+    .vel-up { color: #dc2626; }
+    .vel-status { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Flow */
+    .flow-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .flow-node {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 130px;
+    }
+    .flow-node strong { display: block; font-size: 0.85rem; }
+    .flow-node span { font-size: 0.78rem; color: var(--text-muted); }
+    .flow-arrow { font-size: 0.78rem; font-weight: 700; color: #0f766e; }
+
+    .flow-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+    .flow-meta-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+    }
+
+    /* Zones */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .zone-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .zone-title { font-size: 0.96rem; font-weight: 700; }
+    .zone-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .zone-aman { background: #dcfce7; color: #166534; }
+    .zone-waspada { background: #fef3c7; color: #92400e; }
+    .zone-desc { font-size: 0.8rem; color: #334155; }
+    .sos-log {
+      margin-top: 14px;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Infra */
+    .infra-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .infra-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .infra-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .infra-val { font-size: 0.88rem; font-weight: 700; margin-top: 4px; }
+
+    /* Table */
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      min-width: 220px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    tr:hover td { background: #f8fafc; }
+    .trend-down { color: #059669; font-weight: 600; }
+    .trend-up { color: #dc2626; font-weight: 600; }
+    .pos-over { color: #c2410c; font-weight: 700; }
+
+    /* News */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .news-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .news-src { font-size: 0.72rem; font-weight: 700; color: var(--blue); }
+    .news-card h4 { font-size: 0.92rem; }
+    .news-card p { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      display: none;
+      z-index: 999;
+    }
+    .toast.show { display: block; }
+
+    /* Modal Admin Login */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 380px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title { font-size: 1rem; font-weight: 800; color: var(--text-main); }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.78rem; font-weight: 700; color: var(--text-main); }
+    .form-group input {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .login-error {
+      font-size: 0.78rem;
+      color: #dc2626;
+      font-weight: 600;
+      display: none;
+    }
+    .badge-admin {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      display: none;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 1280px;
+      margin: 24px auto 0;
+      padding: 0 20px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Mode Mobile v1.0 (In-Place Toggle) */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 10px;
+      z-index: 950;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .mobile-nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .m-nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #64748b;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .m-nav-icon {
+      width: 38px;
+      height: 28px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .m-nav-btn.active { color: #0f172a; }
+    .m-nav-btn.active .m-nav-icon { background: #0f172a; color: #ffffff; }
+
+    body.mobile-mode {
+      padding-bottom: 84px;
+    }
+    body.mobile-mode .container {
+      max-width: 480px;
+      padding: 0 12px;
+      gap: 14px;
+    }
+    body.mobile-mode .header-inner {
+      max-width: 480px;
+    }
+    body.mobile-mode .ticker-inner {
+      max-width: 480px;
+    }
+    body.mobile-mode .top-header {
+      padding: 12px 14px 10px;
+    }
+    body.mobile-mode .ticker-bar {
+      padding: 6px 14px;
+    }
+    body.mobile-mode .stations-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    body.mobile-mode .station-card {
+      padding: 12px;
+      border-radius: 14px;
+    }
+    body.mobile-mode .st-value {
+      font-size: 1.55rem;
+    }
+    body.mobile-mode .emergency-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    body.mobile-mode .flow-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-mode .flow-arrow {
+      text-align: center;
+    }
+    body.mobile-mode .mobile-bottom-nav {
+      display: block;
+    }
+    body.mobile-mode main .m-tab-item {
+      display: none;
+    }
+    body.mobile-mode main .m-tab-item.m-active {
+      display: block;
+    }
+    body.mobile-mode .stations-grid.m-tab-item.m-active {
+      display: grid;
+    }
+    body.mobile-mode footer {
+      max-width: 480px;
+      padding-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon">〰️</div>
+          <div>
+            <div class="brand-title">
+              Dashboard Pantauan TMA — KP2C Publik
+              <span class="badge badge-version">v.1.1</span>
+              <span class="badge badge-saved">✓ Versi KP2C Publik v.1.1 Tersimpan</span>
+              <span class="badge badge-cloud">☁️ Cloud Sync Aktif</span>
+              <span class="badge badge-warn">⚠ Data Lama (11j)</span>
+              <span class="badge badge-admin" id="adminBadge">🔐 Admin: mahago</span>
+            </div>
+            <div class="brand-sub">
+              Komunitas Peduli Sungai Cileungsi Cikeas • Sabtu, 19/12/2026 | Update terakhir: 20.00 WIB
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-dark" type="button" id="btnToggleView" onclick="toggleMobileView()">📱 Versi Mobile v1.0</button>
+          <button class="btn btn-dark" type="button">🔇 Aktifkan Alarm Siaga</button>
+          <button class="btn btn-amber" type="button">🔊 Uji</button>
+          <button class="btn btn-green" type="button" onclick="copySummary()">💬 Salin Ringkasan WA</button>
+          <button class="btn btn-blue" type="button" id="btnUpdateWa" style="display:none;">📋 Update Data (Paste WA)</button>
+          <button class="btn btn-dark" type="button" id="btnLoginOpen" onclick="openLoginModal()">🔐 Login Admin</button>
+          <button class="btn btn-red" type="button" id="btnLogout" style="display:none;" onclick="logoutAdmin()">🚪 Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ticker -->
+  <div class="ticker-bar">
+    <div class="ticker-inner">
+      <span class="ticker-label">INFO TERKINI</span>
+      <span class="ticker-text">
+        Hulu Cileungsi: 90 cm (20.00) • Hulu Cikeas: 130 cm (20.00) • P2C: 230 cm (20.00) • Bendung Bekasi: 350 cm (20.00) • Hujan Lokal: Berawan / Mendung • Pintu Air: Siaga / Sebagian Dibuka
+      </span>
+      <span class="ticker-clock">07.17.11 WIB</span>
+    </div>
+  </div>
+
+  <main class="container">
+
+    <!-- Emergency Numbers -->
+    <section class="card m-tab-item m-active" data-mtab="home">
+      <div class="section-header" style="margin-bottom: 10px;">
+        <div class="section-title">☎ NOMOR DARURAT (1-KLIK HUBUNGI)</div>
+        <div class="section-desc">Siaga 24 Jam</div>
+      </div>
+      <div class="emergency-grid">
+        <a class="emergency-item" href="tel:112">
+          <span class="em-icon">🚨</span>
+          <div><div class="em-label">BPBD / DARURAT</div><div class="em-num">112</div></div>
+        </a>
+        <a class="emergency-item" href="tel:113">
+          <span class="em-icon">🚒</span>
+          <div><div class="em-label">PEMADAM (DAMKAR)</div><div class="em-num">113</div></div>
+        </a>
+        <a class="emergency-item" href="tel:123">
+          <span class="em-icon">⚡</span>
+          <div><div class="em-label">PLN (LISTRIK PADAM)</div><div class="em-num">123</div></div>
+        </a>
+        <a class="emergency-item" href="tel:119">
+          <span class="em-icon">🚑</span>
+          <div><div class="em-label">AMBULANS / PSC</div><div class="em-num">119</div></div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 4 Station Cards -->
+    <section class="stations-grid m-tab-item m-active" data-mtab="home">
+      <!-- Cileungsi -->
+      <article class="station-card station-teal">
+        <div class="st-top">
+          <span class="st-name">CILEUNGSI</span>
+          <span class="st-pill">Aman (&lt; BN)</span>
+        </div>
+        <div class="st-prev">Sebelumnya: 100 cm (18.30)</div>
+        <div class="st-value">90 cm ↓</div>
+        <div class="st-meta">
+          <span>🕒 20.00 WIB</span>
+          <span class="weather-pill">hujan</span>
+        </div>
+        <div class="st-divider"></div>
+        <div class="st-row"><span>Tren Terakhir</span><strong>Laju: 7 cm/jam (Turun)</strong></div>
+        <div class="st-row"><span>Batas Normal (BN)</span><strong>100 cm</strong></div>
+        <div class="st-row"><span>Selisih vs BN</span><strong>-10 cm (-10.0%)</strong></div>
+        <div class="st-row"><span>Puncak Hari Ini</span><strong>100 cm (01.00)</strong></div>
+      </article>
+
+      <!-- Cikeas -->
+      <article class="station-card station-teal">
+        <div class="st-top">
+          <span class="st-name">CIKEAS</span>
+          <span class="st-pill">Aman (&lt; BN)</span>
+        </div>
+        <div class="st-value">130 cm ↑</div>
+        <div class="st-prev">Sebelumnya: 120 cm (18.30)</div>
+        <div class="st-meta">
+          <span>🕒 20.00 WIB</span>
+          <span class="weather-pill">hujan</span>
+        </div>
+        <div class="st-divider"></div>
+        <div class="st-row"><span>Tren Terakhir</span><strong>Laju: 7 cm/jam (Naik)</strong></div>
+        <div class="st-row"><span>Batas Normal (BN)</span><strong>200 cm</strong></div>
+        <div class="st-row"><span>Selisih vs BN</span><strong>-70 cm (-35.0%)</strong></div>
+        <div class="st-row"><span>Puncak Hari Ini</span><strong>380 cm (01.00)</strong></div>
+      </article>
+
+      <!-- P2C -->
+      <article class="station-card station-emerald">
+        <div class="st-top">
+          <span class="st-name">P2C</span>
+          <span class="st-pill">Aman (&lt; BN)</span>
+        </div>
+        <div class="st-prev">Sebelumnya: 260 cm (18.30)</div>
+        <div class="st-value">230 cm ↓</div>
+        <div class="st-meta">
+          <span>🕒 20.00 WIB</span>
+          <span class="weather-pill">hujan</span>
+        </div>
+        <div class="st-divider"></div>
+        <div class="st-row"><span>Tren Terakhir</span><strong>Laju: 20 cm/jam (Turun)</strong></div>
+        <div class="st-row"><span>Batas Normal (BN)</span><strong>350 cm</strong></div>
+        <div class="st-row"><span>Selisih vs BN</span><strong>-120 cm (-34.3%)</strong></div>
+        <div class="st-row"><span>Puncak Hari Ini</span><strong>660 cm (00.30)</strong></div>
+      </article>
+
+      <!-- Bekasi -->
+      <article class="station-card station-orange">
+        <div class="st-top">
+          <span class="st-name">BEKASI</span>
+          <span class="st-pill">Siaga 3 (&gt; BN)</span>
+        </div>
+        <div class="st-prev">Sebelumnya: 390 cm (18.30)</div>
+        <div class="st-value">350 cm ↓</div>
+        <div class="st-meta">
+          <span>🕒 20.00 WIB</span>
+          <span class="weather-pill">hujan</span>
+        </div>
+        <div class="st-divider"></div>
+        <div class="st-row"><span>Tren Terakhir</span><strong>Laju: 27 cm/jam (Turun)</strong></div>
+        <div class="st-row"><span>Batas Normal (BN)</span><strong>250 cm</strong></div>
+        <div class="st-row"><span>Selisih vs BN</span><strong>+100 cm (+40.0%)</strong></div>
+        <div class="st-row"><span>Puncak Hari Ini</span><strong>730 cm (01.30)</strong></div>
+      </article>
+    </section>
+
+    <!-- Section 1: Grafik TMA -->
+    <section class="card m-tab-item" data-mtab="chart">
+      <div class="section-header">
+        <div>
+          <div class="section-title">1. Grafik Tinggi Muka Air (TMA) &amp; Estimasi Surut</div>
+          <div class="section-desc">Pantau pergerakan TMA aktual, proyeksi puncak berbasis laju air + kiriman hulu + hujan, dan hitung mundur surut ke Batas Normal (BN).</div>
+        </div>
+        <div class="pill-group" id="tmaTabGroup">
+          <button class="pill active" type="button" data-tab="actual" onclick="switchTmaTab('actual')">Aktual</button>
+          <button class="pill" type="button" data-tab="peak" onclick="switchTmaTab('peak')">Proyeksi Puncak TMA</button>
+          <button class="pill" type="button" data-tab="recession" onclick="switchTmaTab('recession')">Surut ke BN</button>
+        </div>
+      </div>
+
+      <div class="pill-group" id="tmaFilterGroup">
+        <button class="pill active" type="button" data-filter="all" onclick="setTmaFilter('all')">Semua Pos</button>
+        <button class="pill" type="button" data-filter="cileungsi" onclick="setTmaFilter('cileungsi')">Cileungsi</button>
+        <button class="pill" type="button" data-filter="cikeas" onclick="setTmaFilter('cikeas')">Cikeas</button>
+        <button class="pill" type="button" data-filter="p2c" onclick="setTmaFilter('p2c')">P2C</button>
+        <button class="pill" type="button" data-filter="bekasi" onclick="setTmaFilter('bekasi')">Bekasi</button>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="tmaMainChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Section 2: Grafik Laju -->
+    <section class="card m-tab-item" data-mtab="chart">
+      <div class="section-header">
+        <div>
+          <div class="section-title">2. Grafik Tren Kecepatan Laju TMA (cm/jam)</div>
+          <div class="section-desc">Pantau kecepatan kenaikan atau penurunan muka air di tiap pos secara terpisah dari grafik tinggi TMA.</div>
+        </div>
+        <div class="pill-group" id="rateModeGroup">
+          <button class="pill active" type="button" data-mode="abs" onclick="setRateMode('abs')">Kecepatan Absolut</button>
+          <button class="pill" type="button" data-mode="signed" onclick="setRateMode('signed')">+/- Naik/Turun</button>
+        </div>
+      </div>
+
+      <div class="pill-group" id="rateFilterGroup">
+        <button class="pill active" type="button" data-filter="all" onclick="setRateFilter('all')">Semua Pos</button>
+        <button class="pill" type="button" data-filter="cileungsi" onclick="setRateFilter('cileungsi')">Cileungsi</button>
+        <button class="pill" type="button" data-filter="cikeas" onclick="setRateFilter('cikeas')">Cikeas</button>
+        <button class="pill" type="button" data-filter="p2c" onclick="setRateFilter('p2c')">P2C</button>
+        <button class="pill" type="button" data-filter="bekasi" onclick="setRateFilter('bekasi')">Bekasi</button>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="tmaRateChart"></canvas>
+      </div>
+
+      <div class="velocity-grid" id="velocityCards">
+        <div class="vel-card is-down">
+          <div class="vel-name">Cileungsi</div>
+          <div class="vel-val vel-down">-7 cm/jam</div>
+          <div class="vel-status">Status: Turun</div>
+        </div>
+        <div class="vel-card is-up">
+          <div class="vel-name">Cikeas</div>
+          <div class="vel-val vel-up">+7 cm/jam</div>
+          <div class="vel-status">Status: Naik</div>
+        </div>
+        <div class="vel-card is-down">
+          <div class="vel-name">P2C</div>
+          <div class="vel-val vel-down">-20 cm/jam</div>
+          <div class="vel-status">Status: Turun</div>
+        </div>
+        <div class="vel-card is-down">
+          <div class="vel-name">Bekasi</div>
+          <div class="vel-val vel-down">-27 cm/jam</div>
+          <div class="vel-status">Status: Turun</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Flow -->
+    <section class="card m-tab-item" data-mtab="flow">
+      <div class="section-header">
+        <div>
+          <div class="section-title">3. Aliran Sungai &amp; Estimasi Waktu Tiba</div>
+          <div class="section-desc">Simulasi waktu tempuh air dari hulu ke hilir saat posisi TMA ≥ Batas Normal (BN).</div>
+        </div>
+      </div>
+      <div class="flow-bar">
+        <div class="flow-node"><strong>Hulu Cileungsi</strong><span>90 cm</span></div>
+        <span class="flow-arrow">→ +2 jam →</span>
+        <div class="flow-node"><strong>Hulu Cikeas</strong><span>130 cm</span></div>
+        <span class="flow-arrow">→ +2 jam →</span>
+        <div class="flow-node"><strong>P2C</strong><span>230 cm</span></div>
+        <span class="flow-arrow">→ +30 mnt →</span>
+        <div class="flow-node" style="border-color:#f97316; background:#fff7ed;"><strong>Bendung Bekasi</strong><span style="color:#c2410c; font-weight:700;">350 cm</span></div>
+      </div>
+      <div class="flow-meta-grid">
+        <div class="flow-meta-item"><strong>Cileungsi → P2C:</strong> Standby (&lt; BN)</div>
+        <div class="flow-meta-item"><strong>Cikeas → P2C:</strong> Standby (&lt; BN)</div>
+        <div class="flow-meta-item"><strong>P2C → Bendung Bekasi:</strong> Standby (&lt; BN)</div>
+        <div class="flow-meta-item"><strong>Bekasi → Dharma Agung:</strong> Est. Tiba ~20.30 WIB</div>
+        <div class="flow-meta-item"><strong>Status Hulu:</strong> Cileungsi 90/BN 100 • Cikeas 130/BN 200</div>
+        <div class="flow-meta-item"><strong>Status Hilir:</strong> P2C 230/BN 350 • Bendung Bekasi 350/BN 250</div>
+      </div>
+    </section>
+
+    <!-- Khusus Admin: Pemetaan Zona Terdampak & Sinyal SOS -->
+    <section class="card" id="adminSosSection" style="display:none;">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Pemetaan Zona Terdampak &amp; Sinyal SOS <span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;margin-left:6px;">Khusus Admin</span></div>
+          <div class="section-desc">Pemantauan otomatis 3 zona prioritas berdasarkan pos rujukan masing-masing.</div>
+        </div>
+      </div>
+      <div class="zones-grid">
+        <div class="zone-card" style="background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Kemang Ifi Graha</div>
+            <span class="zone-badge zone-aman">AMAN</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Genangan Permukiman &amp; Jalan</div>
+          <div class="zone-desc">Amankan kendaraan ke dataran tinggi &amp; pantau saluran utama.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Kemang Ifi Graha')">🚨 Kirim Sinyal SOS (Kemang Ifi Graha)</button>
+        </div>
+
+        <div class="zone-card" style="background:#ffffff;border:1.5px solid #f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Perumahan BJI Irigasi</div>
+            <span class="zone-badge zone-waspada">WASPADA</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Genangan Area Rendah &amp; Drainase</div>
+          <div class="zone-desc">Waspada luapan saluran irigasi &amp; matikan listrik lantai bawah jika naik.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Perumahan BJI Irigasi')">🚨 Kirim Sinyal SOS (Perumahan BJI Irigasi)</button>
+        </div>
+
+        <div class="zone-card" style="background:#ffffff;border:1.5px solid #f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="zone-title">Sekitar Rumah Duka Dharma Agung</div>
+            <span class="zone-badge zone-waspada">WASPADA</span>
+          </div>
+          <div style="font-size:0.75rem;font-weight:700;color:#b91c1c;">Debit Tinggi Hilir</div>
+          <div class="zone-desc">Hindari area tepi sungai &amp; pantau status Bendung Bekasi.</div>
+          <button class="btn" type="button" style="background:#991b1b;color:#ffffff;justify-content:center;padding:9px 12px;border-radius:10px;margin-top:4px;" onclick="logAdminSOS('Sekitar Rumah Duka Dharma Agung')">🚨 Kirim Sinyal SOS (Sekitar Rumah Duka Dharma Agung)</button>
+        </div>
+      </div>
+
+      <div class="sos-log">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="color:#b91c1c;font-size:0.75rem;letter-spacing:0.03em;">LOG LAPORAN DARURAT (SOS)</strong>
+          <button type="button" onclick="clearAdminSOSLog()" style="background:none;border:none;font-size:0.75rem;font-weight:600;color:#475569;cursor:pointer;">Bersihkan Log</button>
+        </div>
+        <div id="adminSosLogList" style="font-style:italic;color:#64748b;">Belum ada laporan SOS aktif.</div>
+      </div>
+    </section>
+
+    <!-- Riwayat TMA Table -->
+    <section class="card m-tab-item" data-mtab="history">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Riwayat TMA</div>
+          <div class="section-desc">Menampilkan 14 catatan • Bawah Bendung Bekasi</div>
+        </div>
+      </div>
+      <div class="table-tools">
+        <input class="search-input" id="historySearch" type="text" placeholder="Cari jam / TMA / cuaca..." onkeyup="filterTable()" />
+      </div>
+      <div class="table-wrap">
+        <table id="historyTable">
+          <thead>
+            <tr>
+              <th>Jam (WIB)</th>
+              <th>TMA</th>
+              <th>vs BN</th>
+              <th>Laju</th>
+              <th>Cuaca</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>20.00</strong></td><td><strong>350 cm</strong></td><td class="pos-over">+100 cm</td><td class="trend-down">↓ -27 cm/j</td><td>hujan</td></tr>
+            <tr><td><strong>18.30</strong></td><td><strong>390 cm</strong></td><td class="pos-over">+140 cm</td><td class="trend-up">↑ +9 cm/j</td><td>hujan</td></tr>
+            <tr><td><strong>14.00</strong></td><td><strong>350 cm</strong></td><td class="pos-over">+100 cm</td><td class="trend-up">↑ +50 cm/j</td><td>gerimis</td></tr>
+            <tr><td><strong>13.00</strong></td><td><strong>300 cm</strong></td><td class="pos-over">+50 cm</td><td class="trend-down">↓ -27 cm/j</td><td>terang</td></tr>
+            <tr><td><strong>10.00</strong></td><td><strong>380 cm</strong></td><td class="pos-over">+130 cm</td><td class="trend-down">↓ -40 cm/j</td><td>terang</td></tr>
+            <tr><td><strong>09.00</strong></td><td><strong>420 cm</strong></td><td class="pos-over">+170 cm</td><td class="trend-down">↓ -20 cm/j</td><td>terang</td></tr>
+            <tr><td><strong>08.00</strong></td><td><strong>440 cm</strong></td><td class="pos-over">+190 cm</td><td class="trend-down">↓ -150 cm/j</td><td>mendung tipis</td></tr>
+            <tr><td><strong>07.00</strong></td><td><strong>590 cm</strong></td><td class="pos-over">+340 cm</td><td class="trend-down">↓ -12 cm/j</td><td>mendung tipis</td></tr>
+            <tr><td><strong>04.30</strong></td><td><strong>620 cm</strong></td><td class="pos-over">+370 cm</td><td class="trend-down">↓ -50 cm/j</td><td>-</td></tr>
+            <tr><td><strong>03.30</strong></td><td><strong>670 cm</strong></td><td class="pos-over">+420 cm</td><td class="trend-down">↓ -30 cm/j</td><td>-</td></tr>
+            <tr><td><strong>02.30</strong></td><td><strong>700 cm</strong></td><td class="pos-over">+450 cm</td><td class="trend-down">↓ -40 cm/j</td><td>-</td></tr>
+            <tr><td><strong>02.00</strong></td><td><strong>720 cm</strong></td><td class="pos-over">+470 cm</td><td class="trend-down">↓ -20 cm/j</td><td>-</td></tr>
+            <tr><td><strong>01.30</strong></td><td><strong>730 cm</strong></td><td class="pos-over">+480 cm</td><td class="trend-up">↑ +20 cm/j</td><td>-</td></tr>
+            <tr><td><strong>01.00</strong></td><td><strong>720 cm</strong></td><td class="pos-over">+470 cm</td><td>- Stabil</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: News -->
+    <section class="card m-tab-item" data-mtab="news">
+      <div class="section-header">
+        <div>
+          <div class="section-title">4. Update Berita &amp; Verifikasi Media Sosial</div>
+          <div class="section-desc">Pantau &amp; cek kebenaran berita banjir Bekasi / KP2C dari media terverifikasi • Rentang: 2–3 hari sekitar Sabtu, 19/12/2026</div>
+        </div>
+      </div>
+      <div class="news-grid">
+        <div class="news-card">
+          <div class="news-src">X / Live Warga</div>
+          <h4>Pantauan P2C &amp; Bendung Bekasi</h4>
+          <p>P2C saat ini 230 cm (20.00) • Bendung Bekasi 350 cm (20.00). Cek laporan langsung di lapangan.</p>
+        </div>
+        <div class="news-card">
+          <div class="news-src">Detik / Media Nasional</div>
+          <h4>Kondisi Hulu Cileungsi &amp; Cikeas</h4>
+          <p>Hulu Cileungsi 90 cm (20.00) • Hulu Cikeas 130 cm (20.00). Verifikasi berita kiriman air.</p>
+        </div>
+        <div class="news-card">
+          <div class="news-src">Kompas / Tag Banjir Bekasi</div>
+          <h4>Verifikasi Informasi Genangan</h4>
+          <p>Status hujan lokal: Berawan / Mendung. Pastikan info foto/video sesuai tanggal kejadian.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toastBox"></div>
+
+  <!-- Modal Admin Login -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">🔐 Login Admin KP2C</div>
+        <button class="modal-close" type="button" onclick="closeLoginModal()">×</button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" placeholder="Masukkan username" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" placeholder="Masukkan password" autocomplete="current-password" required />
+        </div>
+        <div class="login-error" id="loginError">Username atau password salah!</div>
+        <button class="btn btn-blue" type="submit" style="justify-content:center; padding:9px;">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    Dashboard Pantauan TMA — KP2C Publik v.1.1 • <strong>Versi KP2C Publik v.1.1 Tersimpan</strong> • Data otomatis tersimpan lokal &amp; sinkron lintas perangkat.
+  </footer>
+
+  <!-- Bottom Navigation (khusus Mode Mobile v1.0) -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+    <div class="mobile-nav-inner">
+      <button type="button" class="m-nav-btn active" data-mnav="home" onclick="switchMobileTab('home')">
+        <span class="m-nav-icon">🏠</span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="chart" onclick="switchMobileTab('chart')">
+        <span class="m-nav-icon">📈</span>
+        <span>Grafik</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="flow" onclick="switchMobileTab('flow')">
+        <span class="m-nav-icon">🌊</span>
+        <span>Aliran</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="history" onclick="switchMobileTab('history')">
+        <span class="m-nav-icon">🕒</span>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mnav="news" onclick="switchMobileTab('news')">
+        <span class="m-nav-icon">📰</span>
+        <span>Berita</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.remove('show'), 2500);
+    }
+
+    const SHARED_STORAGE_KEY = 'kp2c_publik_v1_shared_data';
+    const ADMIN_USER = 'mahago';
+    const ADMIN_PASS = 'msa211086';
+
+    // === KONEKSI FIREBASE FIRESTORE (REAL-TIME CLOUD SYNC) ===
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDSEmvHLCz1nrIVJu-uRWJ-El_3vHZbH8Y",
+      authDomain: "dashboard-banjir-bekasi.firebaseapp.com",
+      projectId: "dashboard-banjir-bekasi",
+      storageBucket: "dashboard-banjir-bekasi.firebasestorage.app",
+      messagingSenderId: "318759243394",
+      appId: "1:318759243394:web:e859b2387ccae38babae9b",
+      measurementId: "G-VPJRS10MSF"
+    };
+
+    let db = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        db = firebase.firestore();
+        // Pantau perubahan data TMA & SOS secara real-time dari cloud
+        db.collection('kp2c_publik').doc('latest').onSnapshot((doc) => {
+          if (doc.exists) {
+            const cloudData = doc.data();
+            if (cloudData.series) {
+              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+                if (Array.isArray(cloudData.series[k])) TMA_SERIES[k] = cloudData.series[k];
+              });
+            }
+            if (cloudData.rates) {
+              ['cileungsi', 'cikeas', 'p2c', 'bekasi'].forEach(k => {
+                if (Array.isArray(cloudData.rates[k])) RATE_SERIES[k] = cloudData.rates[k];
+              });
+            }
+            if (Array.isArray(cloudData.sosLogs)) {
+              adminSosLogs = cloudData.sosLogs;
+              renderAdminSOSLog();
+            }
+            renderTmaMainChart();
+            renderTmaRateChart();
+            showToast('Data tersinkron real-time dari Firebase!');
+          }
+        }, (err) => {
+          console.warn('Menunggu aktivasi Firestore Database:', err.message);
+        });
+      }
+    } catch (e) {
+      console.warn('Inisialisasi Firebase gagal:', e);
+    }
+
+    function saveSharedData(payload) {
+      try {
+        localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify({
+          ...payload,
+          savedAt: new Date().toISOString()
+        }));
+      } catch (e) {}
+      // Kirim juga ke Firebase Firestore agar semua pengunjung ter-update otomatis
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({
+          ...payload,
+          sosLogs: adminSosLogs,
+          updatedAtIso: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      }
+    }
+    let adminSosLogs = [];
+
+    function renderAdminSOSLog() {
+      const el = document.getElementById('adminSosLogList');
+      if (!el) return;
+      if (!adminSosLogs.length) {
+        el.innerHTML = 'Belum ada laporan SOS aktif.';
+        el.style.fontStyle = 'italic';
+        return;
+      }
+      el.style.fontStyle = 'normal';
+      el.innerHTML = adminSosLogs.join('<br>');
+    }
+
+    function openLoginModal() {
+      const err = document.getElementById('loginError');
+      if (err) err.style.display = 'none';
+      document.getElementById('loginModal').classList.add('open');
+    }
+
+    function updateAdminUI() {
+      const isLoggedIn = localStorage.getItem('kp2c_admin_logged_in') === '1';
+      const adminBadge = document.getElementById('adminBadge');
+      const btnUpdateWa = document.getElementById('btnUpdateWa');
+      const btnLoginOpen = document.getElementById('btnLoginOpen');
+      const btnLogout = document.getElementById('btnLogout');
+      const adminSosSection = document.getElementById('adminSosSection');
+
+      if (adminBadge) adminBadge.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (btnUpdateWa) btnUpdateWa.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (btnLoginOpen) btnLoginOpen.style.display = isLoggedIn ? 'none' : 'inline-flex';
+      if (btnLogout) btnLogout.style.display = isLoggedIn ? 'inline-flex' : 'none';
+      if (adminSosSection) adminSosSection.style.display = isLoggedIn ? 'block' : 'none';
+    }
+
+    function syncCurrentWebDataToShared() {
+      saveSharedData({
+        reportDate: 'Sabtu, 19/12/2026',
+        updatedAt: '20.00 WIB',
+        stations: { cileungsi: 90, cikeas: 130, p2c: 230, bekasi: 350 },
+        series: TMA_SERIES,
+        rates: RATE_SERIES
+      });
+    }
+
+    function filterTable() {
+      const q = (document.getElementById('historySearch')?.value || '').toLowerCase();
+      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function logAdminSOS(zone) {
+      const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      adminSosLogs.unshift(`• [${time} WIB] Sinyal SOS dikirim untuk <strong>${zone}</strong>`);
+      renderAdminSOSLog();
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({ sosLogs: adminSosLogs }, { merge: true }).catch(() => {});
+      }
+      showToast('Sinyal SOS dikirim untuk ' + zone);
+    }
+
+    function clearAdminSOSLog() {
+      adminSosLogs = [];
+      renderAdminSOSLog();
+      if (db) {
+        db.collection('kp2c_publik').doc('latest').set({ sosLogs: [] }, { merge: true }).catch(() => {});
+      }
+      showToast('Log SOS dibersihkan.');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.remove('open');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        localStorage.setItem('kp2c_admin_logged_in', '1');
+        updateAdminUI();
+        closeLoginModal();
+        showToast('Login admin berhasil! Selamat datang, ' + u);
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem('kp2c_admin_logged_in');
+      updateAdminUI();
+      showToast('Anda telah logout dari mode Admin.');
+    }
+
+    updateAdminUI();
+
+    function copySummary() {
+      const text =
+        'Update TMA KP2C (Sabtu, 19/12/2026 - 20.00 WIB)\n' +
+        '• Hulu Cileungsi: 90 cm (Aman, BN 100)\n' +
+        '• Hulu Cikeas: 130 cm (Aman, BN 200)\n' +
+        '• P2C: 230 cm (Aman, BN 350)\n' +
+        '• Bendung Bekasi: 350 cm (Siaga 3, BN 250)';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Ringkasan WA berhasil disalin!');
+    }
+
+    // === DATA & GRAFIK INTERAKTIF (1. TMA & 1B. LAJU) ===
+    const CHART_TIMES = ['00.30', '01.00', '01.30', '02.00', '02.30', '03.30', '04.30', '07.00', '08.00', '09.00', '10.00', '13.00', '14.00', '16.30', '18.30', '20.00'];
+    const STATION_CFG = {
+      cileungsi: { label: 'Cileungsi', color: '#2563eb', bn: 100 },
+      cikeas: { label: 'Cikeas', color: '#7c3aed', bn: 200 },
+      p2c: { label: 'P2C', color: '#dc2626', bn: 350 },
+      bekasi: { label: 'Bekasi', color: '#7f1d1d', bn: 250 }
+    };
+
+    const TMA_SERIES = {
+      cileungsi: [null, 100, 100, 100, 90, 90, 90, 80, 80, 80, 70, 60, 60, 70, 100, 90],
+      cikeas:    [null, 380, 370, 340, 290, 240, 190, 170, 160, 150, 150, 140, 130, 160, 120, 130],
+      p2c:       [660, 640, 590, 580, 540, 480, 450, 370, 340, 300, 280, 210, 190, 300, 260, 230],
+      bekasi:    [null, 720, 730, 720, 700, 670, 620, 590, 440, 420, 380, 300, 350, null, 390, 350]
+    };
+
+    const RATE_SERIES = {
+      cileungsi: [null, 0, 0, 0, -20, 0, 0, -4, 0, 0, -10, -3, 0, 4, 15, -7],
+      cikeas:    [null, 0, -20, -60, -100, -50, -50, -8, -10, -10, 0, -3, -10, 12, -20, 7],
+      p2c:       [0, -40, -100, -20, -80, -60, -30, -32, -30, -40, -20, -23, -20, 44, -20, -20],
+      bekasi:    [null, 0, 20, -20, -40, -30, -50, -12, -150, -20, -40, -27, 50, null, 9, -27]
+    };
+
+    let tmaTab = 'actual';
+    let tmaFilter = 'all';
+    let rateMode = 'abs';
+    let rateFilter = 'all';
+    let tmaChartInstance = null;
+    let rateChartInstance = null;
+
+    function updatePillActive(groupId, attr, val) {
+      document.querySelectorAll('#' + groupId + ' .pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute(attr) === val);
+      });
+    }
+
+    function switchTmaTab(tab) {
+      tmaTab = tab;
+      updatePillActive('tmaTabGroup', 'data-tab', tab);
+      renderTmaMainChart();
+    }
+
+    function setTmaFilter(filter) {
+      tmaFilter = filter;
+      updatePillActive('tmaFilterGroup', 'data-filter', filter);
+      renderTmaMainChart();
+    }
+
+    function setRateMode(mode) {
+      rateMode = mode;
+      updatePillActive('rateModeGroup', 'data-mode', mode);
+      renderTmaRateChart();
+    }
+
+    function setRateFilter(filter) {
+      rateFilter = filter;
+      updatePillActive('rateFilterGroup', 'data-filter', filter);
+      renderTmaRateChart();
+    }
+
+    function renderTmaMainChart() {
+      const ctx = document.getElementById('tmaMainChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (tmaChartInstance) tmaChartInstance.destroy();
+
+      const keys = tmaFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [tmaFilter];
+      let labels = [...CHART_TIMES];
+      const datasets = [];
+
+      if (tmaTab === 'actual') {
+        keys.forEach(k => {
+          datasets.push({
+            label: STATION_CFG[k].label,
+            data: TMA_SERIES[k],
+            borderColor: STATION_CFG[k].color,
+            backgroundColor: STATION_CFG[k].color,
+            borderWidth: 2.2,
+            tension: 0.35,
+            spanGaps: true,
+            pointRadius: 3
+          });
+        });
+        if (tmaFilter !== 'all') {
+          const bn = STATION_CFG[tmaFilter].bn;
+          datasets.push({
+            label: 'Batas Normal (' + bn + ' cm)',
+            data: labels.map(() => bn),
+            borderColor: '#64748b',
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 0
+          });
+        }
+      } else if (tmaTab === 'peak') {
+        const k = tmaFilter === 'all' ? 'bekasi' : tmaFilter;
+        const base = TMA_SERIES[k];
+        const last = base[base.length - 1] || 0;
+        const rate = RATE_SERIES[k][RATE_SERIES[k].length - 1] || 0;
+        labels = [...CHART_TIMES, '21.00', '22.00'];
+        datasets.push({
+          label: STATION_CFG[k].label + ' (Aktual)',
+          data: [...base, null, null],
+          borderColor: STATION_CFG[k].color,
+          borderWidth: 2.5,
+          tension: 0.35,
+          spanGaps: true
+        });
+        datasets.push({
+          label: 'Proyeksi Puncak (+2 jam)',
+          data: [...base.slice(0, -1).map(() => null), last, Math.max(0, Math.round(last + rate * 0.6)), Math.max(0, Math.round(last + rate * 1.1))],
+          borderColor: '#f59e0b',
+          borderDash: [6, 4],
+          borderWidth: 2.5,
+          tension: 0.35
+        });
+      } else if (tmaTab === 'recession') {
+        const k = tmaFilter === 'all' ? 'bekasi' : tmaFilter;
+        const base = TMA_SERIES[k];
+        const last = base[base.length - 1] || 0;
+        const bn = STATION_CFG[k].bn;
+        labels = last > bn ? [...CHART_TIMES, '22.00', '23.45'] : [...CHART_TIMES];
+        datasets.push({
+          label: STATION_CFG[k].label + ' (Aktual)',
+          data: last > bn ? [...base, null, null] : base,
+          borderColor: STATION_CFG[k].color,
+          borderWidth: 2.5,
+          tension: 0.35,
+          spanGaps: true
+        });
+        datasets.push({
+          label: 'Batas Normal (' + bn + ' cm)',
+          data: labels.map(() => bn),
+          borderColor: '#10b981',
+          borderDash: [5, 4],
+          borderWidth: 1.5,
+          pointRadius: 0
+        });
+        if (last > bn) {
+          datasets.push({
+            label: 'Estimasi Surut ke BN',
+            data: [...base.slice(0, -1).map(() => null), last, Math.round((last + bn) / 2), bn],
+            borderColor: '#059669',
+            borderDash: [6, 4],
+            borderWidth: 2.5
+          });
+        }
+      }
+
+      tmaChartInstance = new Chart(ctx.getContext('2d'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTmaRateChart() {
+      const ctx = document.getElementById('tmaRateChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (rateChartInstance) rateChartInstance.destroy();
+
+      const keys = rateFilter === 'all' ? ['cileungsi', 'cikeas', 'p2c', 'bekasi'] : [rateFilter];
+      const datasets = keys.map(k => ({
+        label: STATION_CFG[k].label + ' (cm/jam)',
+        data: RATE_SERIES[k].map(v => v === null ? null : (rateMode === 'abs' ? Math.abs(v) : v)),
+        borderColor: STATION_CFG[k].color,
+        backgroundColor: STATION_CFG[k].color,
+        borderWidth: 2.2,
+        tension: 0.35,
+        spanGaps: true,
+        pointRadius: 3
+      }));
+
+      if (rateMode === 'signed') {
+        datasets.push({
+          label: 'Garis Stabil (0 cm/jam)',
+          data: CHART_TIMES.map(() => 0),
+          borderColor: '#94a3b8',
+          borderDash: [5, 4],
+          borderWidth: 1.5,
+          pointRadius: 0
+        });
+      }
+
+      rateChartInstance = new Chart(ctx.getContext('2d'), {
+        type: 'line',
+        data: { labels: CHART_TIMES, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: {
+            y: {
+              title: { display: true, text: 'cm / jam' },
+              beginAtZero: rateMode === 'abs'
+            }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncCurrentWebDataToShared();
+      renderTmaMainChart();
+      renderTmaRateChart();
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SHARED_STORAGE_KEY) {
+        showToast('Sinkronisasi data KP2C Publik aktif.');
+      }
+    });
+
+    // === TOGGLE MODE WEB <-> MOBILE v1.0 (IN-PLACE) ===
+    function toggleMobileView() {
+      const isMobile = document.body.classList.toggle('mobile-mode');
+      const btn = document.getElementById('btnToggleView');
+      if (btn) btn.textContent = isMobile ? '💻 Versi Web' : '📱 Versi Mobile v1.0';
+      if (isMobile) {
+        switchMobileTab('home');
+        showToast('Beralih ke tampilan Mobile v1.0');
+      } else {
+        document.querySelectorAll('main .m-tab-item').forEach(el => el.classList.add('m-active'));
+        setTimeout(() => { renderTmaMainChart(); renderTmaRateChart(); }, 60);
+        showToast('Beralih ke tampilan Web');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchMobileTab(tab) {
+      document.querySelectorAll('.m-nav-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mnav') === tab);
+      });
+      document.querySelectorAll('main .m-tab-item').forEach(el => {
+        el.classList.toggle('m-active', el.getAttribute('data-mtab') === tab);
+      });
+      if (tab === 'chart') {
+        setTimeout(() => { renderTmaMainChart(); renderTmaRateChart(); }, 60);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
